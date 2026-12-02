@@ -12,12 +12,13 @@ export const test = appTest.extend<{ profile: Profile }>({
 });
 
 /**
- * Skip the current test unless the project's profile is one of `profiles`
- * (the "Devices" column of the test plan). Call at the top of the test body.
+ * The device profiles a case runs on (the "Devices" column of the test plan), as test details:
+ * `test('UI-02 …', onDevices('phone', 'laptop'), async (…) => …)`. Each device project only
+ * collects cases tagged with its profile (`grep` in playwright.config.ts), so a case is not even
+ * listed — rather than reported as skipped — on the devices it is not meant for.
  */
-export function runOn(...profiles: Profile[]): void {
-  const profile = test.info().project.metadata?.profile as Profile | undefined;
-  test.skip(!profile || !profiles.includes(profile), `Runs on ${profiles.join(', ')} only`);
+export function onDevices(...profiles: Profile[]): { tag: string[] } {
+  return { tag: profiles.map((p) => `@${p}`) };
 }
 
 export { expect };

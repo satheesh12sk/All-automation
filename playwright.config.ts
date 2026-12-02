@@ -18,8 +18,8 @@ const engine = {
 const webkitEngine = process.env.WEBKIT_FALLBACK === 'chromium' ? engine.chromium : engine.webkit;
 
 /**
- * Responsive device matrix (UI/UX test plan §4). `metadata.profile` is what the
- * responsive specs use to decide which cases run where (src/fixtures/responsiveTest.ts).
+ * Responsive device matrix (UI/UX test plan §4). Each project only collects the cases tagged with
+ * its `metadata.profile` (onDevices in src/fixtures/responsiveTest.ts).
  */
 const responsiveProjects: Project[] = [
   { name: 'phone-android', metadata: { profile: 'phone' }, use: { ...devices['Pixel 5'], ...engine.chromium } },
@@ -29,7 +29,7 @@ const responsiveProjects: Project[] = [
   { name: 'laptop-firefox', metadata: { profile: 'laptop' }, use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 720 }, ...engine.firefox } },
   { name: 'laptop-webkit', metadata: { profile: 'laptop' }, use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 720 }, ...webkitEngine } },
   { name: 'desktop-chromium', metadata: { profile: 'desktop' }, use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, ...engine.chromium } },
-].map((p) => ({ ...p, testMatch: /responsive\/.*\.spec\.ts$/, dependencies: ['responsive-setup'] }));
+].map((p) => ({ ...p, grep: new RegExp(`@${p.metadata.profile}\\b`), testMatch: /responsive\/.*\.spec\.ts$/, dependencies: ['responsive-setup'] }));
 
 export default defineConfig({
   testDir: './src/tests',

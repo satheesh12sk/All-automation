@@ -1,0 +1,123 @@
+TC_ID,Module,Priority,Test Scenario,Precondition,Steps,Expected Result,Status,Can be Automated,Test Case Type,Automation File
+REG-081,M4,High,Verify that passing S1 alone does not complete M4: the learner continues to P7 and stays in M4,Learner is on M4 and has completed P1–P6 (S1 is the next step),"1. Start S1 from the UP NEXT card
+2. Read every sentence correctly (pass S1)
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S1 PASSED!"" is shown
+2. UP NEXT is P7 (not ""Milestone 4 Complete!"")
+3. S1 shows a tick; S2 is still to do
+4. Roadmap: M4 is the active milestone; M5 is LOCKED
+5. Progress is saved on m4 (lesson 4, 50%)",Not run,Yes,Positive,src/tests/discovery/mastery-m4.spec.ts
+REG-082,M5,High,Verify that passing S1 alone does not complete M5: the learner continues to P7 and stays in M5,Learner is on M5 and has completed P1–P6 (S1 is the next step),"1. Start S1 from the UP NEXT card
+2. Read every sentence correctly (pass S1)
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S1 PASSED!"" is shown
+2. UP NEXT is P7 (not ""Milestone 5 Complete!"")
+3. S1 shows a tick; S2 is still to do
+4. Roadmap: M5 is the active milestone; M6 is LOCKED
+5. Progress is saved on m5 (lesson 4, 50%)",Not run,Yes,Positive,src/tests/discovery/mastery-m5.spec.ts
+REG-083,M6,High,Verify that passing S1 alone does not complete M6: the learner continues to P7 and stays in M6,Learner is on M6 and has completed P1–P6 (S1 is the next step),"1. Start S1 from the UP NEXT card
+2. Read every sentence correctly (pass S1)
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S1 PASSED!"" is shown
+2. UP NEXT is P7 (not ""Milestone 6 Complete!"")
+3. S1 shows a tick; S2 is still to do
+4. Roadmap: M6 is the active milestone; M7 is LOCKED
+5. Progress is saved on m6 (lesson 4, 50%)",Not run,Yes,Positive,src/tests/discovery/mastery-m6.spec.ts
+REG-084,M7,High,Verify that passing S1 alone does not complete M7: the learner continues to P7 and stays in M7,Learner is on M7 and has completed P1–P6 (S1 is the next step),"1. Start S1 from the UP NEXT card
+2. Read every paragraph correctly (pass S1)
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S1 PASSED!"" is shown
+2. UP NEXT is P7 (not ""Milestone 7 Complete!"")
+3. S1 shows a tick; S2 is still to do
+4. Roadmap: M7 is the active milestone; M8 is LOCKED
+5. Progress is saved on m7 (lesson 4, 50%)",Not run,Yes,Positive,src/tests/discovery/mastery-m7.spec.ts
+REG-085,M8,High,Verify that passing S1 alone does not complete M8: the learner continues to P7 and stays in M8,Learner is on M8 and has completed P1–P6 (S1 is the next step),"1. Start S1 from the UP NEXT card
+2. Read every paragraph correctly (pass S1)
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S1 PASSED!"" is shown
+2. UP NEXT is P7 (not ""Milestone 8 Complete!"")
+3. S1 shows a tick; S2 is still to do
+4. Roadmap: M8 is the active milestone; M9 is LOCKED
+5. Progress is saved on m8 (lesson 4, 50%)",Not run,Yes,Positive,src/tests/discovery/mastery-m8.spec.ts
+REG-086,M9,High,Verify that passing S1 alone does not complete M9: the learner continues to P7 and stays in M9,Learner is on M9 and has completed P1–P6 (S1 is the next step),"1. Start S1 from the UP NEXT card
+2. Read every paragraph correctly (pass S1)
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S1 PASSED!"" is shown
+2. UP NEXT is P7 (not ""Milestone 9 Complete!"")
+3. S1 shows a tick; S2 is still to do
+4. Roadmap: M9 is the active milestone
+5. Progress is saved on m9 (lesson 4, 50%)",Not run,Yes,Positive,src/tests/discovery/mastery-m9.spec.ts
+REG-087,M4,High,Verify that S2 FAIL sends the learner back to P7 and keeps them in M4,Learner is on M4 and has passed S1 and completed P7–P12 (S2 is the next step),"1. Start S2 from the UP NEXT card
+2. Misread the sentences until S2 ends
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S2 not quite yet"" is shown
+2. UP NEXT is P7 (practice before S2 again)
+3. S1 keeps its tick (S1 does not have to be repeated)
+4. Roadmap: M4 is still active; M5 stays LOCKED
+5. Progress is saved on m4 (lesson 4, 50%)",Not run,Yes,Negative,src/tests/discovery/mastery-m4.spec.ts
+REG-088,M5,High,Verify that S2 FAIL sends the learner back to P7 and keeps them in M5,Learner is on M5 and has passed S1 and completed P7–P12 (S2 is the next step),"1. Start S2 from the UP NEXT card
+2. Misread the sentences until S2 ends
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S2 not quite yet"" is shown
+2. UP NEXT is P7 (practice before S2 again)
+3. S1 keeps its tick (S1 does not have to be repeated)
+4. Roadmap: M5 is still active; M6 stays LOCKED
+5. Progress is saved on m5 (lesson 4, 50%)",Not run,Yes,Negative,src/tests/discovery/mastery-m5.spec.ts
+REG-089,M6,High,Verify that S2 FAIL sends the learner back to P7 and keeps them in M6,Learner is on M6 and has passed S1 and completed P7–P12 (S2 is the next step),"1. Start S2 from the UP NEXT card
+2. Misread the sentences until S2 ends
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S2 not quite yet"" is shown
+2. UP NEXT is P7 (practice before S2 again)
+3. S1 keeps its tick (S1 does not have to be repeated)
+4. Roadmap: M6 is still active; M7 stays LOCKED
+5. Progress is saved on m6 (lesson 4, 50%)",Not run,Yes,Negative,src/tests/discovery/mastery-m6.spec.ts
+REG-090,M7,High,Verify that S2 FAIL sends the learner back to P7 and keeps them in M7,Learner is on M7 and has passed S1 and completed P7–P12 (S2 is the next step),"1. Start S2 from the UP NEXT card
+2. Misread the paragraphs until S2 ends
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S2 not quite yet"" is shown
+2. UP NEXT is P7 (practice before S2 again)
+3. S1 keeps its tick (S1 does not have to be repeated)
+4. Roadmap: M7 is still active; M8 stays LOCKED
+5. Progress is saved on m7 (lesson 4, 50%)",Not run,Yes,Negative,src/tests/discovery/mastery-m7.spec.ts
+REG-091,M8,High,Verify that S2 FAIL sends the learner back to P7 and keeps them in M8,Learner is on M8 and has passed S1 and completed P7–P12 (S2 is the next step),"1. Start S2 from the UP NEXT card
+2. Misread the paragraphs until S2 ends
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S2 not quite yet"" is shown
+2. UP NEXT is P7 (practice before S2 again)
+3. S1 keeps its tick (S1 does not have to be repeated)
+4. Roadmap: M8 is still active; M9 stays LOCKED
+5. Progress is saved on m8 (lesson 4, 50%)",Not run,Yes,Negative,src/tests/discovery/mastery-m8.spec.ts
+REG-092,M9,High,Verify that S2 FAIL sends the learner back to P7 and keeps them in M9,Learner is on M9 and has passed S1 and completed P7–P12 (S2 is the next step),"1. Start S2 from the UP NEXT card
+2. Misread the paragraphs until S2 ends
+3. Note the screen after the verdict
+4. Go back to the roadmap","1. ""S2 not quite yet"" is shown
+2. UP NEXT is P7 (practice before S2 again)
+3. S1 keeps its tick (S1 does not have to be repeated)
+4. Roadmap: M9 is still active
+5. Progress is saved on m9 (lesson 4, 50%)",Not run,Yes,Negative,src/tests/discovery/mastery-m9.spec.ts
+REG-093,M4,High,Verify that S2 and M5 cannot be opened between passing S1 and passing S2,Learner has passed M4 S1 and is on P7,"1. Tap the S2 node in the step strip
+2. Open the link /learn?step=s2
+3. On the roadmap, tap the M5 tile","1. Nothing happens; UP NEXT stays P7
+2. The app stays on P7
+3. M5 stays LOCKED and there is no START M5 ACTIVITY button",Not run,Yes,Negative,src/tests/discovery/mastery-m4.spec.ts
+REG-094,M4,Medium,Verify that progress between S1 and S2 is kept after reloading the app,Learner has passed M4 S1 and is on P7,"1. Reload the page (or log out and log in again)
+2. Open the roadmap and tap START M4 ACTIVITY","1. M4 is still the active milestone
+2. UP NEXT is P7; S1 shows a tick (S1 is not asked again)",Not run,Yes,Positive,src/tests/discovery/mastery-m4.spec.ts
+REG-095,M4,Medium,Verify that after S2 FAIL the learner resumes at P7 after reloading the app,Learner has just failed M4 S2,"1. Reload the page
+2. Open the roadmap and tap START M4 ACTIVITY","1. M4 is still the active milestone; M5 is LOCKED
+2. UP NEXT is P7 (not S2, not P1); S1 shows a tick",Not run,Yes,Negative,src/tests/discovery/mastery-m4.spec.ts
+REG-096,M4,High,Verify that S2 shows 5 hearts and each misread costs one heart,Learner is at the start of M4 S2,"1. Start S2
+2. Check the hearts
+3. Misread the first sentence
+4. Keep misreading until S2 ends","1. 5 hearts are shown (""5 hearts left"")
+2. After the first misread: a lost-heart message and ""4 hearts left""
+3. S2 ends with ""S2 not quite yet""",Not run,Yes,Negative,src/tests/discovery/mastery-m4.spec.ts
+REG-097,M4,High,"Verify that after S2 FAIL the learner can retry: practise P7–P12, pass S2 and complete M4",Learner has just failed M4 S2 and is on P7,"1. Complete P7–P12
+2. Start S2 and read every sentence correctly","1. ""S2 PASSED!"" is shown
+2. ""Milestone 4 Complete!"" shows M4 → M5
+3. RETURN TO ROADMAP shows M5 as the active milestone and M4 as completed",Not run,Yes,Positive,src/tests/discovery/mastery-m4.spec.ts
+REG-098,M4,High,Verify that S1 FAIL does not unlock S2 or M5,Learner is at the start of M4 S1,"1. Start S1 and misread every sentence until S1 ends
+2. Note the screen after the verdict
+3. Go back to the roadmap","1. ""S1 not quite yet"" is shown
+2. UP NEXT is P1; S1 has no tick; S2 is still to do
+3. M4 is still active; M5 is LOCKED",Not run,Yes,Negative,src/tests/discovery/mastery-m4.spec.ts

@@ -1,6 +1,6 @@
 import { defineMasterySuite } from './masterySuite';
 
-/** Mastery M9 — REG-077…REG-080 (testcase/M8-M9 - Sheet1.csv). See masterySuite.ts. */
+/** Mastery M9 — REG-077…REG-080 (testcase/M8-M9 - Sheet1.csv; S1/S2 gating: testcase/S1-S2-Gating.csv). See masterySuite.ts. */
 defineMasterySuite({
   level: 'M9',
   next: null, // M9 is the last milestone: S2 pass ends the course
@@ -13,4 +13,6 @@ defineMasterySuite({
   s1Pass: 'REG-078',
   fullPass: 'REG-079',
   networkShowcase: 'REG-080',
+  s1KeepsMilestone: 'REG-086',
+  s2Fail: 'REG-092',
 });

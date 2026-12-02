@@ -57,7 +57,7 @@ test.describe('Discovery + F1 entry', () => {
   });
 
   test('TC-002 choose help language', async () => {
-    test.skip(true, 'The help-language popup does not exist on the new UI (axl-test): after the audio check the app goes straight to /discover. Test case needs updating.');
+    test.skip(true, 'Not in this build: there is no help-language popup on axl-test, lab2 or UAT (after the audio check the app goes straight to /discover, as TC-001 checks). Test case needs updating.');
   });
 
   test('TC-003 choose the learning language @regression', async ({ lang }) => {

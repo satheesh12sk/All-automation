@@ -1,6 +1,6 @@
 import { gotoApp } from '../../utils/appNav';
 import type { BrowserContext, Page } from '@playwright/test';
-import { test, expect, runOn } from '../../fixtures/responsiveTest';
+import { test, expect, onDevices } from '../../fixtures/responsiveTest';
 import { RoadmapPage } from '../../pages/discovery/RoadmapPage';
 import { describeSteps } from '../../pages/foundation/FoundationPage';
 import { MasteryLevel, MasteryPage } from '../../pages/mastery/MasteryPage';
@@ -45,8 +45,7 @@ async function expectReadableAndContrasted(page: Page, where: string) {
   expect(issues.map((i) => `"${i.text}" ${i.ratio}:1 (needs ${i.required}:1) ${i.color} on ${i.background}`), `low-contrast text (${where})`).toEqual([]);
 }
 
-test('UI-13 Mastery journey map: M4 tile, node strip (P1 … 🏆 S2) and Start buttons reflow without overlap @responsive', async ({ context, page, lang }) => {
-  runOn('phone', 'tablet');
+test('UI-13 Mastery journey map: M4 tile, node strip (P1 … 🏆 S2) and Start buttons reflow without overlap @responsive', onDevices('phone', 'tablet'), async ({ context, page, lang }) => {
   await overrideStage(context, { stage: 'M4' });
   const roadmap = new RoadmapPage(page, lang);
   const mastery = new MasteryPage(page, lang);
@@ -67,8 +66,7 @@ test('UI-13 Mastery journey map: M4 tile, node strip (P1 … 🏆 S2) and Start 
 });
 
 for (const { level, kind } of [{ level: 'M4' as const, kind: 'sentence' }, { level: 'M7' as const, kind: 'paragraph' }]) {
-  test(`UI-14 Read Aloud (${level} ${kind}): text, timer, mic and feedback fit the screen @responsive`, async ({ context, page, lang }) => {
-    runOn('phone', 'tablet', 'laptop', 'desktop');
+  test(`UI-14 Read Aloud (${level} ${kind}): text, timer, mic and feedback fit the screen @responsive`, onDevices('phone', 'tablet', 'laptop', 'desktop'), async ({ context, page, lang }) => {
     const mastery = await openMastery(context, page, lang, level, 0, 'fail');
     await mastery.steps.startCurrentStep();
     await mastery.expectReadingItem();
@@ -92,17 +90,19 @@ for (const { level, kind } of [{ level: 'M4' as const, kind: 'sentence' }, { lev
   });
 }
 
-test('UI-15 Self-paced reading: START / NEXT / FINISH and the YES / NO question fit the screen @responsive', async ({ context, page, lang }) => {
-  runOn('phone', 'tablet', 'laptop');
+test('UI-15 Self-paced reading: START / NEXT / FINISH and the YES / NO question fit the screen @responsive', onDevices('phone', 'tablet', 'laptop'), async ({ context, page, lang }) => {
   test.setTimeout(4 * 60_000);
   const mastery = await openMastery(context, page, lang, 'M4', 0);
   await mastery.steps.startCurrentStep();
 
-  // P1 (10 readings) leads into P2 within the same step.
-  for (let item = 0; item < 10; item++) {
+  // P1 (10 readings, after a demo item on lab2/UAT) leads into P2 within the same step: read until
+  // its summary offers CONTINUE.
+  const continueButton = page.getByRole('button', { name: mastery.label('masteryContinue') });
+  for (let item = 0; item < 15 && !(await continueButton.isVisible()); item++) {
     await mastery.expectReadingItem();
     await mastery.readCurrentItem('correct');
     await mastery.clickAction(mastery.label('masteryNext'));
+    await expect(continueButton.or(mastery.micButton())).toBeVisible({ timeout: 15000 });
   }
   await mastery.clickAction(mastery.label('masteryContinue'));
 
@@ -130,8 +130,7 @@ test('UI-15 Self-paced reading: START / NEXT / FINISH and the YES / NO question 
   await expectReadableAndContrasted(page, 'word question');
 });
 
-test('UI-16 Showcase S1: hearts, text and mic fit the screen; a lost heart is shown @responsive', async ({ context, page, lang }) => {
-  runOn('phone', 'tablet', 'laptop');
+test('UI-16 Showcase S1: hearts, text and mic fit the screen; a lost heart is shown @responsive', onDevices('phone', 'tablet', 'laptop'), async ({ context, page, lang }) => {
   const mastery = await openMastery(context, page, lang, 'M4', 3, 'fail');
   await mastery.steps.expectStepIntro('S1');
   await mastery.steps.startCurrentStep();
@@ -151,8 +150,7 @@ test('UI-16 Showcase S1: hearts, text and mic fit the screen; a lost heart is sh
   await expectReadableAndContrasted(page, 'showcase feedback');
 });
 
-test('UI-17 Milestone complete: heading, M4 → M5 and RETURN TO ROADMAP fit the screen @responsive', async ({ context, page, lang }) => {
-  runOn('phone', 'tablet');
+test('UI-17 Milestone complete: heading, M4 → M5 and RETURN TO ROADMAP fit the screen @responsive', onDevices('phone', 'tablet'), async ({ context, page, lang }) => {
   test.setTimeout(4 * 60_000);
   const mastery = await openMastery(context, page, lang, 'M4', 7, 'pass');
   await mastery.steps.expectStepIntro('S2');

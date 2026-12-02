@@ -1,5 +1,5 @@
 import { gotoApp } from '../../utils/appNav';
-import { test, expect, runOn } from '../../fixtures/responsiveTest';
+import { test, expect, onDevices } from '../../fixtures/responsiveTest';
 import { AppHeader } from '../../pages/common/AppHeader';
 import { AssessmentPage } from '../../pages/discovery/AssessmentPage';
 import { LanguagePicker } from '../../pages/discovery/LanguagePicker';
@@ -23,8 +23,7 @@ test.describe('shared guest on /discover', () => {
     await new AssessmentPage(page, lang).expectStartAssessmentVisible();
   });
 
-  test('UI-08 modals: close control is visible and dismisses without covering the screen @responsive', async ({ page, lang }) => {
-    runOn('phone', 'tablet', 'laptop', 'desktop');
+  test('UI-08 modals: close control is visible and dismisses without covering the screen @responsive', onDevices('phone', 'tablet', 'laptop', 'desktop'), async ({ page, lang }) => {
     const picker = new LanguagePicker(page);
     const assessment = new AssessmentPage(page, lang);
 
@@ -42,8 +41,7 @@ test.describe('shared guest on /discover', () => {
     if (small.length) test.info().annotations.push({ type: 'tap-target < 44px', description: small.join(', ') });
   });
 
-  test('UI-09 navigation menu (☰ Guest): opens, lists items and closes @responsive', async ({ page, lang }) => {
-    runOn('phone', 'tablet', 'laptop', 'desktop');
+  test('UI-09 navigation menu (☰ Guest): opens, lists items and closes @responsive', onDevices('phone', 'tablet', 'laptop', 'desktop'), async ({ page, lang }) => {
     const header = new AppHeader(page);
     const assessment = new AssessmentPage(page, lang);
 
@@ -60,8 +58,7 @@ test.describe('shared guest on /discover', () => {
 });
 
 test.describe('own guest (starts the assessment)', () => {
-  test('UI-04 discovery result: the roadmap control is reachable and not covered @responsive', async ({ browser, lang }, testInfo) => {
-    runOn('phone', 'tablet', 'laptop', 'desktop');
+  test('UI-04 discovery result: the roadmap control is reachable and not covered @responsive', onDevices('phone', 'tablet', 'laptop', 'desktop'), async ({ browser, lang }, testInfo) => {
     test.setTimeout(6 * 60_000);
     const { context, page } = await newSharedAppPage(browser, testInfo, await mintGuestSession('discover'));
     try {
@@ -79,8 +76,7 @@ test.describe('own guest (starts the assessment)', () => {
     }
   });
 
-  test('UI-10 orientation change keeps the active screen and its controls @responsive', async ({ browser, lang }, testInfo) => {
-    runOn('tablet');
+  test('UI-10 orientation change keeps the active screen and its controls @responsive', onDevices('tablet'), async ({ browser, lang }, testInfo) => {
     test.setTimeout(3 * 60_000);
     const { context, page } = await newSharedAppPage(browser, testInfo, await mintGuestSession('discover'));
     const rotate = async () => {

@@ -83,8 +83,10 @@ export const UI_COPY_DATA = {
   placementHeading: {
     en: ["You're ready to begin!"], hi: ['आप शुरू करने के लिए तैयार हैं!'], te: ['మీరు ప్రారంభించడానికి సిద్ధంగా ఉన్నారు!'], kn: ['ನೀವು ಪ್ರಾರಂಭಿಸಲು ಸಿದ್ಧರಾಗಿದ್ದೀರಿ!'],
   },
-  // Hard-coded English in the app (not routed through i18n).
-  viewMyRoadmap: { en: ['VIEW MY ROADMAP'], englishOnly: true },
+  // DISCOVER_VIEW_ROADMAP: English on every language on axl-test; translated on lab2/UAT builds.
+  viewMyRoadmap: {
+    en: ['VIEW MY ROADMAP'], hi: ['मेरा रोडमैप देखें', 'VIEW MY ROADMAP'], te: ['నా రోడ్‌మ్యాప్ చూడండి', 'VIEW MY ROADMAP'], kn: ['ನನ್ನ ರೋಡ್‌ಮ್ಯಾಪ್ ನೋಡಿ', 'VIEW MY ROADMAP'],
+  },
 
   // ---- Roadmap / F1 entry (ROADMAP_* / MILESTONE_INTRO_CTA) ----
   startMilestoneActivity: {
