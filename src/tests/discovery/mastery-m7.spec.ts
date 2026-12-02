@@ -1,6 +1,6 @@
 import { defineMasterySuite } from './masterySuite';
 
-/** Mastery M7 — REG-067…REG-072 (testcase/M4-M7 - Sheet1.csv). See masterySuite.ts. */
+/** Mastery M7 — REG-067…REG-072 (testcase/M4-M7 - Sheet1.csv; S1/S2 gating: testcase/S1-S2-Gating.csv). See masterySuite.ts. */
 defineMasterySuite({
   level: 'M7',
   next: 'M8',
@@ -15,4 +15,6 @@ defineMasterySuite({
   s1Pass: 'REG-069',
   fullPass: 'REG-071',
   s1Fail: 'REG-070',
+  s1KeepsMilestone: 'REG-084',
+  s2Fail: 'REG-090',
 });

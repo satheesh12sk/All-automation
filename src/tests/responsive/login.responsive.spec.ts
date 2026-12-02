@@ -1,4 +1,4 @@
-import { test, expect, runOn } from '../../fixtures/responsiveTest';
+import { test, expect, onDevices } from '../../fixtures/responsiveTest';
 import { DiscoveryLoginPage } from '../../pages/discovery/LoginPage';
 import { LanguagePicker } from '../../pages/discovery/LanguagePicker';
 import { MicrophoneTestPage } from '../../pages/discovery/MicTestPage';
@@ -11,8 +11,7 @@ import { expectNoHorizontalOverflow, expectUsableWithoutScrolling, smallTapTarge
  * logged out. The login page is switched to the run's language first, as its learners would.
  */
 
-test('UI-01 login page: STUDENT/GUEST switch, language selector and login button are visible and usable @responsive', async ({ page, lang }) => {
-  runOn('phone', 'tablet', 'laptop', 'desktop');
+test('UI-01 login page: STUDENT/GUEST switch, language selector and login button are visible and usable @responsive', onDevices('phone', 'tablet', 'laptop', 'desktop'), async ({ page, lang }) => {
   const login = await DiscoveryLoginPage.openIn(page, lang);
   const picker = new LanguagePicker(page);
   await expectNoHorizontalOverflow(page);
@@ -42,8 +41,7 @@ test('UI-01 login page: STUDENT/GUEST switch, language selector and login button
   if (small.length) test.info().annotations.push({ type: 'tap-target < 44px', description: small.join(', ') });
 });
 
-test('UI-02 guest login: grade dropdown lists Grade 1 to Grade 5 and a grade is required to submit @responsive', async ({ page, lang, ui }) => {
-  runOn('phone', 'laptop');
+test('UI-02 guest login: grade dropdown lists Grade 1 to Grade 5 and a grade is required to submit @responsive', onDevices('phone', 'laptop'), async ({ page, lang, ui }) => {
   const login = await DiscoveryLoginPage.openIn(page, lang);
   await login.selectGuestTab();
   await expectUsableWithoutScrolling(login.gradeSelect(), 'Grade dropdown');
@@ -68,8 +66,7 @@ test('UI-02 guest login: grade dropdown lists Grade 1 to Grade 5 and a grade is 
   await expect(page).toHaveURL(/\/audio-check/, { timeout: 30000 });
 });
 
-test('UI-03 microphone check: prompt text, Try Again and Skip controls are reachable without scrolling @responsive', async ({ page, lang }) => {
-  runOn('phone', 'tablet');
+test('UI-03 microphone check: prompt text, Try Again and Skip controls are reachable without scrolling @responsive', onDevices('phone', 'tablet'), async ({ page, lang }) => {
   test.setTimeout(3 * 60_000);
   // Make the check fail deterministically so the error state and TRY AGAIN appear: hand the app a
   // silent mic. (An empty transcript is not enough — on Android user agents the app skips speech

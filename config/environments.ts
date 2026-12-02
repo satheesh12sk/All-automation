@@ -5,7 +5,8 @@
  */
 export const ENVIRONMENTS = {
   'AXL-TEST': 'https://axl-test.the-axl.ai',
-  UAT: 'https://all-uat.theall.ai',
+  // AXL portal like LAB2; its first card opens /all-v4, which frames ALL from /learn.
+  UAT: 'https://uat-test.the-axl.ai',
   // TODO: real LAB URL
   LAB: 'https://lab.example.com',
   // AXL portal: login → /home cards → "Continue to ALL" (first card) → ALL at /learn.
@@ -29,18 +30,25 @@ export function resolveBaseUrl(): string {
 }
 
 /**
- * Where the ALL app is mounted. On lab2 it lives under /learn (the portal frames
+ * Where the ALL app is mounted. On lab2 and UAT it lives under /learn (the portal frames
  * /learn/index.html), so its /roadmap is /learn/roadmap. Override with APP_PATH.
  */
-const APP_PATHS: Partial<Record<EnvName, string>> = { LAB2: '/learn' };
+const APP_PATHS: Partial<Record<EnvName, string>> = { LAB2: '/learn', UAT: '/learn' };
 
 /** An ALL route ('/roadmap', '/learn?step=s1') as a URL path in the configured environment. */
 export function appPath(route: string): string {
   return (process.env.APP_PATH ?? APP_PATHS[resolveEnvName()] ?? '') + route;
 }
 
+/** The portal page the first /home card ("Continue to ALL") must open; it frames ALL. */
+const PORTAL_ALL_PAGES: Partial<Record<EnvName, string>> = { LAB2: '/learn', UAT: '/all-v4' };
+
+export function portalAllPage(): string | undefined {
+  return PORTAL_ALL_PAGES[resolveEnvName()];
+}
+
 /**
- * Service workers are blocked where ALL is mounted under a path (lab2): its worker caches API
+ * Service workers are blocked where ALL is mounted under a path (lab2, UAT): its worker caches API
  * responses and fetches outside Playwright's routing on WebKit, so stage overrides and network
  * faults would silently not apply. Without it the app behaves as on axl-test (see gotoApp).
  */

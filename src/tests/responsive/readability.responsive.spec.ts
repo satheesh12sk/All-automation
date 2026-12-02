@@ -1,10 +1,11 @@
 import { gotoApp } from '../../utils/appNav';
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, runOn } from '../../fixtures/responsiveTest';
+import { test, expect, onDevices } from '../../fixtures/responsiveTest';
 import { AssessmentPage } from '../../pages/discovery/AssessmentPage';
 import { DiscoveryLoginPage } from '../../pages/discovery/LoginPage';
 import { LanguagePicker } from '../../pages/discovery/LanguagePicker';
 import { RoadmapPage } from '../../pages/discovery/RoadmapPage';
+import { appPath } from '../../../config/environments';
 import { resolveLanguage } from '../../../config/language';
 import { authFile, type GuestStage } from '../../utils/guestSession';
 import { languageByCode } from '../../utils/languages';
@@ -35,7 +36,8 @@ const SCREENS: Screen[] = [
       await login.selectGuestTab();
     },
     controls: (page) => {
-      const login = new DiscoveryLoginPage(page, lang);
+      // lab2/UAT's portal login has no language pill, so it stays in English.
+      const login = new DiscoveryLoginPage(page, appPath('') ? languageByCode('english') : lang);
       return { 'STUDENT tab': login.studentTab(), 'User ID': login.usernameInput(), Password: login.passwordInput(), Grade: login.gradeSelect(), 'LOGIN AS GUEST': login.loginButton() };
     },
   },
@@ -63,8 +65,7 @@ for (const screen of SCREENS) {
   test.describe(`${screen.name} screen`, () => {
     if (screen.session) test.use({ storageState: authFile(screen.session) });
 
-    test(`UI-11 browser zoom 200% (${screen.name}): text stays readable and no control is clipped @responsive`, async ({ page }) => {
-      runOn('laptop');
+    test(`UI-11 browser zoom 200% (${screen.name}): text stays readable and no control is clipped @responsive`, onDevices('laptop'), async ({ page }) => {
       const { width, height } = page.viewportSize()!;
       await page.setViewportSize({ width: Math.round(width / 2), height: Math.round(height / 2) });
       await screen.open(page);
@@ -75,8 +76,7 @@ for (const screen of SCREENS) {
       for (const [name, control] of Object.entries(screen.controls(page))) await expectReachable(control, `${name} at 200% zoom`, { requireEnabled: false });
     });
 
-    test(`UI-12 typography and colour (${screen.name}): text contrast meets WCAG AA and headings stand out @responsive`, async ({ page }) => {
-      runOn('phone', 'tablet', 'laptop', 'desktop');
+    test(`UI-12 typography and colour (${screen.name}): text contrast meets WCAG AA and headings stand out @responsive`, onDevices('phone', 'tablet', 'laptop', 'desktop'), async ({ page }) => {
       await screen.open(page);
 
       const issues = await findContrastIssues(page);

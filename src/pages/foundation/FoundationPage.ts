@@ -45,6 +45,8 @@ export class FoundationPage {
     private page: Page;
     private readonly lang: AppLanguage;
     private hooked = false;
+    /** Prompt audio URLs fetched since `clearPlayed` (UAT plays them via Web Audio, not <audio>). */
+    private fetchedPrompts: string[] = [];
     /** Buttons between questions / levels. "LET'S GO" has no i18n key (English in every language). */
     private get transitionRe(): RegExp {
         return new RegExp(`^\\s*(?:${this.either(['gameContinue', 'gameNextLevel', 'gameStart', 'gamePractice']).source}|let['’]?s go)`, 'i');
@@ -150,16 +152,21 @@ export class FoundationPage {
         };
         await this.page.addInitScript(hook);
         await this.page.evaluate(hook);
+        this.page.on('request', (r) => { if (PROMPT_AUDIO.test(r.url())) this.fetchedPrompts.push(r.url()); });
     }
 
-    /** Last played mechanics prompt token (e.g. "A", "the"), or '' if none since `clearPlayed`. */
+    /**
+     * Last played mechanics prompt token (e.g. "A", "the"), or '' if none since `clearPlayed`.
+     * Falls back to the last prompt fetched when nothing went through <audio>.play.
+     */
     private async lastPromptToken(): Promise<string> {
-        const url = await this.page.evaluate(() => (window as unknown as { __playedMedia: string[] }).__playedMedia.at(-1) ?? '');
-        const m = /\/mechanics_audios\/[^/]+\/([^/?#]+)\.\w+(?:[?#]|$)/.exec(url);
+        const played = await this.page.evaluate(() => (window as unknown as { __playedMedia: string[] }).__playedMedia.at(-1) ?? '');
+        const m = PROMPT_AUDIO.exec(played || this.fetchedPrompts.at(-1) || '');
         return m ? decodeURIComponent(m[1]).trim() : '';
     }
 
     private async clearPlayed(): Promise<void> {
+        this.fetchedPrompts = [];
         await this.page.evaluate(() => { (window as unknown as { __playedMedia: string[] }).__playedMedia.length = 0; });
     }
 
@@ -181,7 +188,12 @@ export class FoundationPage {
      * Play the step on the UP NEXT card to its end and return what was played and what comes next.
      * Throws with the current screen text if nothing actionable appears for `stallMs`.
      */
-    async playCurrentStep({ stallMs = 60000, maxMs = 20 * 60000 } = {}): Promise<StepResult> {
+    async playCurrentStep({ stallMs = 60000, maxMs = 20 * 60000, until }: {
+        stallMs?: number;
+        maxMs?: number;
+        /** Stop as soon as this is true (nextNode "UNTIL"), e.g. to check a screen mid-step. */
+        until?: () => Promise<boolean>;
+    } = {}): Promise<StepResult> {
         await this.installAudioHook();
         const start = await this.waitForUpNext();
         const t0 = Date.now();
@@ -201,6 +213,10 @@ export class FoundationPage {
             const s = await this.screen();
             const enabled = (re: RegExp) => s.buttons.find((b) => b.enabled && re.test(b.label));
             const acted = () => { lastAction = Date.now(); };
+
+            if (until && await until()) {
+                return { node: start.node, mechanic: start.mechanic, nextNode: 'UNTIL', stats, notes, durationMs: Date.now() - t0 };
+            }
 
             // ---- Done: the next step's UP NEXT card, or the stage-complete screen. ----
             const next = await this.upNext();
@@ -294,7 +310,8 @@ export class FoundationPage {
             // ---- Barakhadi: build the word from its syllables, then NEXT. ----
             if (await this.barakhadiCells().first().isVisible().catch(() => false)) {
                 const word = (await this.barakhadiWord().innerText()).trim();
-                const cells = [...new Set((await this.barakhadiCells().allInnerTexts()).map((t) => t.trim()).filter(Boolean))];
+                // Strip the demo hand (👆) that lab2/UAT draw inside the target cell.
+                const cells = [...new Set((await this.barakhadiCells().allInnerTexts()).map((t) => t.replace(/[\s\p{Extended_Pictographic}\uFE0F]+/gu, '')).filter(Boolean))];
                 for (const part of splitIntoCells(word, cells)) {
                     await this.barakhadiCells().filter({ hasText: optionLabel(part) }).first().click();
                 }
@@ -415,6 +432,9 @@ function splitIntoCells(word: string, cells: string[]): string[] {
     }
     return parts;
 }
+
+/** <s3>/mechanics_audios/<lang>/<TOKEN>.wav — the token is what the prompt says. */
+const PROMPT_AUDIO = /\/mechanics_audios\/[^/]+\/([^/?#]+)\.\w+(?:[?#]|$)/;
 
 // lab2's demo mode puts a pointing hand (👇/👆) inside the button to tap, before its label.
 const HAND = '[\\s\\p{Extended_Pictographic}\\uFE0F]*';

@@ -2,42 +2,44 @@ TC_ID,Module,Proirity,Test Scenario,Precondition,Steps,Expected Result,Status,Ca
 REG-054,M4,High,Verify whether the user is able to read the displayed sentence within the given time in P1,User is in M4 flow,"1. Open module
 2. Perform action as per scenario
 3. Observe behavior",Sentence should be displyed with the timer.,Pass,yes,Positive,
-REG-055,M4,High,Verify whether the user passes S1 when accuracy is greater than or equal to 80%,User is in M4 flow,"1. Open module
-2. Perform action as per scenario
-3. Observe behavior",Expected as per scenario,Pass,yes,Positive,
-REG-056,M4,High,Verify whether S1 FAIL navigates the user to P5,User is in M4 flow,"1. Open module
-2. Perform action as per scenario
-3. Observe behavior",Expected as per scenario,Pass,yes,Negative,
+REG-055,M4,High,Verify whether the user passes S1 when accuracy is greater than or equal to 80% and continues to P7 in the same milestone,User is in M4 flow,"1. Complete P1–P6 of M4
+2. Start S1 and read every item correctly
+3. Note the screen after the verdict","""S1 PASSED!"" is shown and UP NEXT is P7. The learner stays in M4; M5 unlocks only after S2 is also passed.",Pass,yes,Positive,
+REG-056,M4,High,Verify whether S1 FAIL navigates the user back to P1,User is in M4 flow,"1. Complete P1–P6 of M4
+2. Start S1 and misread every item until S1 ends","""S1 not quite yet"" is shown and UP NEXT is P1. S2 and M5 stay locked.",Pass,yes,Negative,
 REG-057,M4,High,Verify whether Word Wall loads correctly after S1,User is in M4 flow,"1. Open module
 2. Perform action as per scenario
 3. Observe behavior",Expected as per scenario,Pass,yes,Positive,
-REG-058,M4,High,Verify whether the user passes S2 when accuracy is greater than or equal to 80%,User is in M4 flow,"1. Open module
-2. Perform action as per scenario
-3. Observe behavior",Expected as per scenario,Pass,yes,Positive,
-REG-059,M4,High,Verify full PASS flow from P1 → S1 → M5,User is in M4 flow,"1. Open module
-2. Perform action as per scenario
-3. Observe behavior",Expected as per scenario,Pass,yes,Positive,
+REG-058,M4,High,Verify whether the user passes S2 when accuracy is greater than or equal to 80% and completes the milestone,User is in M4 flow,"1. Pass S1 and complete P7–P12 of M4
+2. Start S2 and read every item correctly","""S2 PASSED!"" is shown, then ""Milestone 4 Complete!"" with M4 → M5.",Pass,yes,Positive,
+REG-059,M4,High,Verify full PASS flow from P1 → S1 → P7–P12 → S2 → M5,User is in M4 flow,"1. Complete P1–P6 of M4
+2. Pass S1
+3. Complete P7–P12
+4. Pass S2
+5. Tap RETURN TO ROADMAP","Passing S1 continues to P7 (the milestone is not complete yet). Passing S2 shows ""Milestone 4 Complete!"" and the roadmap shows M5 as the active milestone.",Pass,yes,Positive,
 REG-060,M4,High,Verify user cannot skip any module in the flow,User is in M4 flow,"1. Open module
 2. Perform action as per scenario
 3. Observe behavior",Expected as per scenario,Pass,yes,Negative,
 REG-061,M5,High,Verify whether the user is able to read the displayed sentence within the given time in P1,User is in M5 flow,"1. Open module
 2. Perform action as per scenario
 3. Observe behavior",Expected as per scenario,Pass,yes,Positive,
-REG-062,M5,High,Verify whether S1 FAIL navigates the user to P5,User is in M5 flow,"1. Open module
-2. Perform action as per scenario
-3. Observe behavior",Expected as per scenario,Pass,yes,Negative,
-REG-063,M5,High,Verify full PASS flow from P1 → S1 → M6,User is in M5 flow,"1. Open module
-2. Perform action as per scenario
-3. Observe behavior",Expected as per scenario,Pass,yes,Positive,
+REG-062,M5,High,Verify whether S1 FAIL navigates the user back to P1,User is in M5 flow,"1. Complete P1–P6 of M5
+2. Start S1 and misread every item until S1 ends","""S1 not quite yet"" is shown and UP NEXT is P1. S2 and M6 stay locked.",Pass,yes,Negative,
+REG-063,M5,High,Verify full PASS flow from P1 → S1 → P7–P12 → S2 → M6,User is in M5 flow,"1. Complete P1–P6 of M5
+2. Pass S1
+3. Complete P7–P12
+4. Pass S2
+5. Tap RETURN TO ROADMAP","Passing S1 continues to P7 (the milestone is not complete yet). Passing S2 shows ""Milestone 5 Complete!"" and the roadmap shows M6 as the active milestone.",Pass,yes,Positive,
 REG-064,M6,High,Verify whether the user is able to read the displayed sentence within the given time in P1,User is in M6 flow,"1. Open module
 2. Perform action as per scenario
 3. Observe behavior",Expected as per scenario,Pass,yes,Positive,
-REG-065,M6,High,Verify whether S1 FAIL navigates the user to P5,User is in M6 flow,"1. Open module
-2. Perform action as per scenario
-3. Observe behavior",Expected as per scenario,Pass,yes,Negative,
-REG-066,M6,High,Verify full PASS flow from P1 → S1 → M7,User is in M6 flow,"1. Open module
-2. Perform action as per scenario
-3. Observe behavior",Expected as per scenario,Pass,yes,Positive,
+REG-065,M6,High,Verify whether S1 FAIL navigates the user back to P1,User is in M6 flow,"1. Complete P1–P6 of M6
+2. Start S1 and misread every item until S1 ends","""S1 not quite yet"" is shown and UP NEXT is P1. S2 and M7 stay locked.",Pass,yes,Negative,
+REG-066,M6,High,Verify full PASS flow from P1 → S1 → P7–P12 → S2 → M7,User is in M6 flow,"1. Complete P1–P6 of M6
+2. Pass S1
+3. Complete P7–P12
+4. Pass S2
+5. Tap RETURN TO ROADMAP","Passing S1 continues to P7 (the milestone is not complete yet). Passing S2 shows ""Milestone 6 Complete!"" and the roadmap shows M7 as the active milestone.",Pass,yes,Positive,
 REG-067,M7,High,Verify whether the sentence is displayed from bottom to top correctly in P1,User is on M7 module screen,"1. View sentence
 2. Observe bottom-to-top movement
 3. Speak within time
@@ -46,13 +48,15 @@ REG-068,M7,High,Verify whether incorrect pronunciation is rejected in P1,User is
 2. Observe bottom-to-top movement
 3. Speak within time
 4. Submit",System rejects input,Pass,yes,Negative,
-REG-069,M7,High,Verify whether the user passes S1 when accuracy meets the required threshold,User is on M7 module screen,"1. Complete modules
-2. Submit assessment
-3. Observe routing",User navigates to next milestone,Pass,yes,Positive,
-REG-070,M7,High,Verify whether S1 FAIL navigates the user to P5,User is on M7 module screen,"1. Complete modules
-2. Submit assessment
-3. Observe routing",Behavior as expected,Pass,yes,Negative,
-REG-071,M7,High,Verify whether the user completes the full flow and reaches M8 on success,User is on M7 module screen,"1. Perform action
-2. Observe system behavior",Flow works correctly,Pass,yes,Positive,
+REG-069,M7,High,Verify whether the user passes S1 when accuracy is greater than or equal to 80% and continues to P7 in the same milestone,User is on M7 module screen,"1. Complete P1–P6 of M7
+2. Start S1 and read every item correctly
+3. Note the screen after the verdict","""S1 PASSED!"" is shown and UP NEXT is P7. The learner stays in M7; M8 unlocks only after S2 is also passed.",Pass,yes,Positive,
+REG-070,M7,High,Verify whether S1 FAIL navigates the user back to P1,User is on M7 module screen,"1. Complete P1–P6 of M7
+2. Start S1 and misread every item until S1 ends","""S1 not quite yet"" is shown and UP NEXT is P1. S2 and M8 stay locked.",Pass,yes,Negative,
+REG-071,M7,High,Verify full PASS flow from P1 → S1 → P7–P12 → S2 → M8,User is on M7 module screen,"1. Complete P1–P6 of M7
+2. Pass S1
+3. Complete P7–P12
+4. Pass S2
+5. Tap RETURN TO ROADMAP","Passing S1 continues to P7 (the milestone is not complete yet). Passing S2 shows ""Milestone 7 Complete!"" and the roadmap shows M8 as the active milestone.",Pass,yes,Positive,
 REG-072,M7,Medium,Verify whether the system handles timeout during speaking,User is on M7 module screen,"1. Perform action
 2. Observe system behavior",Behavior as expected,Pass,yes,Negative,

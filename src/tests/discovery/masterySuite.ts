@@ -59,6 +59,24 @@ export interface MasterySheetCases {
   networkPractice?: string;
   /** M9: network lost during S1 speech evaluation (REG-080). */
   networkShowcase?: string;
+
+  // ---- S1/S2 gating (testcase/S1-S2-Gating.csv): the learner must pass BOTH S1 and S2 ----
+  /** S1 pass alone continues to P7 and keeps the learner in this milestone (REG-081…086). */
+  s1KeepsMilestone?: string;
+  /** M4: S2 and the next milestone cannot be opened between S1 and S2 (REG-093). */
+  noSkipS2?: string;
+  /** M4: progress between S1 and S2 survives a reload (REG-094). */
+  resumeAfterS1?: string;
+  /** M4: S2 shows 5 hearts and each misread costs one (REG-096). */
+  s2Hearts?: string;
+  /** S2 FAIL goes back to P7 and keeps the learner in this milestone (REG-087…092). */
+  s2Fail?: string;
+  /** M4: after S2 FAIL a reload resumes at P7 (REG-095). */
+  resumeAfterS2Fail?: string;
+  /** M4: after S2 FAIL, P7–P12 then an S2 pass completes the milestone (REG-097). */
+  s2Retry?: string;
+  /** M4: S1 FAIL leaves S2 and the next milestone locked (REG-098). */
+  s1FailLocks?: string;
 }
 
 /**
@@ -68,6 +86,22 @@ export interface MasterySheetCases {
 async function expectP1Intro(mastery: MasteryPage) {
   await mastery.steps.expectStepIntro('P1');
   await expect.soft(mastery.steps.stepIntroTitle(), 'UP NEXT names the mechanic (Read Aloud) in the learner\'s language').toHaveText(mastery.text('masteryReadAloudStep'));
+}
+
+/** Lesson numbers the server reports for M-level steps (stageOverride.ts): S1, P7 (after S1), S2. */
+const LESSON = { S1: 3, P7: 4, S2: 7 } as const;
+
+/**
+ * The roadmap still has `level` as the active milestone and `next` locked, with no way to start it.
+ * A fresh page load, so it also shows what the server saved.
+ */
+async function expectStillOnMilestone(page: Page, lang: AppLanguage, level: MasteryLevel, next: string | null) {
+  await gotoApp(page, '/roadmap');
+  const roadmap = new RoadmapPage(page, lang);
+  await roadmap.expectActiveStage(level);
+  if (!next) return;
+  await expect(page.locator('.all-milestone-tile--locked').filter({ hasText: next }), `${next} stays locked`).toHaveCount(1);
+  await expect(page.getByRole('button', { name: copyRe('startMilestoneActivity', lang, { vars: { milestone: next } }) }), `no START ${next} ACTIVITY`).toHaveCount(0);
 }
 
 const S1_ROUTE_NOTE = 'Sheet expects P5; this build sends S1 FAIL back to P1 (app config failRedirectStepId "p1-p2").';
@@ -437,6 +471,203 @@ export function defineMasterySuite(cases: MasterySheetCases): void {
       }
     });
   }
+
+  // ------------------------------------------------------------------
+  // S1/S2 gating: passing S1 alone does not complete the milestone
+  // ------------------------------------------------------------------
+  if (cases.s1KeepsMilestone) test.describe(`${level} S1 pass, S2 still to do`, () => {
+    test.describe.configure({ mode: 'serial' });
+    let context: BrowserContext;
+    let page: Page;
+    let stage: StageHandle;
+    let mastery: MasteryPage;
+
+    test.beforeAll(async ({ browser, lang }, testInfo) => {
+      ({ context, page, stage } = await openOnMilestone(browser, testInfo, LESSON.S1));
+      await stubShowcaseVerdict(context, 'pass');
+      mastery = new MasteryPage(page, lang);
+    });
+
+    test.afterEach(async ({}, testInfo) => {
+      if (testInfo.status !== testInfo.expectedStatus) {
+        await testInfo.attach('screenshot', { body: await page.screenshot(), contentType: 'image/png' });
+      }
+    });
+
+    test.afterAll(async () => {
+      await context?.close();
+    });
+
+    test(`${cases.s1KeepsMilestone} ${level} passing S1 alone does not complete the milestone: P7 next, still ${level} @regression`, async ({ lang }) => {
+      test.setTimeout(10 * 60_000);
+      await startMilestone(page, lang);
+      const [s1] = await mastery.playNodes(['S1']);
+      attachSteps([s1]);
+      expect(s1.outcome, 'S1 verdict').toBe('pass');
+      expect(s1.notes.join(' ')).toMatch(mastery.text('showcasePassed', { vars: { step: 'S1' } }));
+      expect(s1.nextNode, 'S1 pass continues to practice, not to the milestone-complete screen').toBe('P7');
+      expect(s1.milestoneComplete, 'no "Milestone complete" after S1').toBeUndefined();
+      await mastery.steps.expectNodeCompleted('S1');
+      await expect(mastery.steps.stepPills().filter({ hasText: 'S2' }), 'S2 not done yet').not.toContainText('✓');
+      expect(stage.saved.at(-1), 'progress saved on this milestone at P7 (lesson 4, 50%)').toMatchObject({ milestoneLevel: level.toLowerCase(), lesson: String(LESSON.P7), progress: 50 });
+      await expectStillOnMilestone(page, lang, level, next);
+    });
+
+    if (cases.noSkipS2) {
+      test(`${cases.noSkipS2} ${level} S2 and ${next} cannot be opened between passing S1 and passing S2 @regression`, async ({ lang }) => {
+        await new RoadmapPage(page, lang).startStageActivity(level);
+        await mastery.steps.expectStepIntro('P7');
+
+        const s2 = mastery.steps.stepPills().filter({ hasText: 'S2' });
+        await s2.click({ force: true });
+        await mastery.steps.expectStepIntro('P7');
+
+        await gotoApp(page, '/learn?step=s2');
+        await mastery.steps.expectStepIntro('P7');
+
+        await gotoApp(page, '/roadmap');
+        await page.locator('.all-milestone-tile--locked').filter({ hasText: next! }).click({ force: true });
+        await expect(page).toHaveURL(/\/roadmap/);
+        await expectStillOnMilestone(page, lang, level, next);
+      });
+    }
+
+    if (cases.resumeAfterS1) {
+      test(`${cases.resumeAfterS1} ${level} progress between S1 and S2 is kept after reloading the app @regression`, async ({ lang }) => {
+        // A full reload; the stage override now passes the server's own saved progress through.
+        await page.reload();
+        await expectStillOnMilestone(page, lang, level, next);
+        await new RoadmapPage(page, lang).startStageActivity(level);
+        await mastery.steps.expectStepIntro('P7');
+        await mastery.steps.expectNodeCompleted('S1');
+      });
+    }
+  });
+
+  // ------------------------------------------------------------------
+  // S2 FAIL: back to P7, same milestone
+  // ------------------------------------------------------------------
+  if (cases.s2Fail) test.describe(`${level} S2 fail`, () => {
+    test.describe.configure({ mode: 'serial' });
+    let context: BrowserContext;
+    let page: Page;
+    let stage: StageHandle;
+    let showcase: Awaited<ReturnType<typeof stubShowcaseVerdict>>;
+    let mastery: MasteryPage;
+    let s2Started = false;
+
+    test.beforeAll(async ({ browser, lang }, testInfo) => {
+      ({ context, page, stage } = await openOnMilestone(browser, testInfo, LESSON.S2));
+      showcase = await stubShowcaseVerdict(context, 'fail');
+      mastery = new MasteryPage(page, lang);
+    });
+
+    test.afterEach(async ({}, testInfo) => {
+      if (testInfo.status !== testInfo.expectedStatus) {
+        await testInfo.attach('screenshot', { body: await page.screenshot(), contentType: 'image/png' });
+      }
+    });
+
+    test.afterAll(async () => {
+      await context?.close();
+    });
+
+    if (cases.s2Hearts) {
+      test(`${cases.s2Hearts} ${level} S2 shows 5 hearts and each misread costs one heart @regression`, async ({ lang }) => {
+        await startMilestone(page, lang);
+        await mastery.steps.expectStepIntro('S2');
+        await mastery.steps.startCurrentStep();
+        s2Started = true;
+        await mastery.expectReadingItem();
+        await expect(mastery.hearts()).toHaveAttribute('aria-label', mastery.text('showcaseHeartsLeft', { vars: { count: 5 } }));
+        const feedback = await mastery.readCurrentItem('wrong');
+        expect(feedback.headline).toMatch(mastery.text('showcaseLostHeart'));
+        await expect(mastery.hearts()).toHaveAttribute('aria-label', mastery.text('showcaseHeartsLeft', { vars: { count: 4 } }));
+        await expect(mastery.lostHearts()).toHaveCount(1);
+      });
+    }
+
+    test(`${cases.s2Fail} ${level} S2 FAIL sends the learner back to P7 and keeps them in ${level} @regression`, async ({ lang }) => {
+      test.setTimeout(10 * 60_000);
+      let s2: MasteryStepResult;
+      if (s2Started) {
+        await mastery.clickAction(mastery.label(['masteryNext', 'masteryTryAgain']));
+        s2 = await mastery.finishCurrentStep({ reading: 'wrong' });
+      } else {
+        await startMilestone(page, lang);
+        [s2] = await mastery.playNodes(['S2'], { reading: 'wrong' });
+      }
+      attachSteps([s2]);
+      expect(s2.outcome, 'S2 verdict').toBe('fail');
+      expect(s2.notes.join(' ')).toMatch(mastery.text('showcaseNotYet', { vars: { step: 'S2' } }));
+      expect(s2.nextNode, 'S2 FAIL goes back to P7 (config failRedirectStepId "p7-p8")').toBe('P7');
+      expect(s2.milestoneComplete).toBeUndefined();
+      await mastery.steps.expectNodeCompleted('S1');
+      expect(stage.saved.at(-1), 'progress saved on this milestone at P7 (lesson 4, 50%)').toMatchObject({ milestoneLevel: level.toLowerCase(), lesson: String(LESSON.P7), progress: 50 });
+      await expectStillOnMilestone(page, lang, level, next);
+    });
+
+    if (cases.resumeAfterS2Fail) {
+      test(`${cases.resumeAfterS2Fail} ${level} after S2 FAIL the learner resumes at P7 after reloading the app @regression`, async ({ lang }) => {
+        await page.reload();
+        await expectStillOnMilestone(page, lang, level, next);
+        await new RoadmapPage(page, lang).startStageActivity(level);
+        await mastery.steps.expectStepIntro('P7');
+        await mastery.steps.expectNodeCompleted('S1');
+      });
+    }
+
+    if (cases.s2Retry) {
+      test(`${cases.s2Retry} ${level} after S2 FAIL the learner practises P7–P12, passes S2 and completes ${level} @regression`, async ({ lang }) => {
+        test.setTimeout(30 * 60_000);
+        if (!(await mastery.steps.upNext())) {
+          await gotoApp(page, '/roadmap');
+          await new RoadmapPage(page, lang).startStageActivity(level);
+        }
+        showcase.verdict = 'pass';
+        const steps = await mastery.playNodes(['P7', 'P9', 'P11', 'S2']);
+        attachSteps(steps);
+        const s2 = steps.at(-1)!;
+        expect(s2.outcome, 'S2 verdict on the retry').toBe('pass');
+        expect(s2.nextNode).toBe('COMPLETE');
+        await expect(page.getByText(mastery.text('milestoneComplete', { vars: { number: level.slice(1) } }))).toBeVisible();
+        await page.getByRole('button', { name: mastery.text('returnToRoadmap') }).click();
+        const roadmap = new RoadmapPage(page, lang);
+        await roadmap.expectActiveStage(next!);
+        await expect(page.locator('.all-milestone-tile--completed').filter({ hasText: `${level} ·` })).toHaveCount(1);
+      });
+    }
+  });
+
+  // ------------------------------------------------------------------
+  // S1 FAIL leaves S2 and the next milestone locked
+  // ------------------------------------------------------------------
+  if (cases.s1FailLocks) test.describe(`${level} S1 fail keeps S2 locked`, () => {
+    let context: BrowserContext;
+    let page: Page;
+
+    test.afterEach(async ({}, testInfo) => {
+      if (page && testInfo.status !== testInfo.expectedStatus) {
+        await testInfo.attach('screenshot', { body: await page.screenshot(), contentType: 'image/png' });
+      }
+      await context?.close();
+    });
+
+    test(`${cases.s1FailLocks} ${level} S1 FAIL does not unlock S2 or ${next} @regression`, async ({ browser, lang }, testInfo) => {
+      test.setTimeout(10 * 60_000);
+      ({ context, page } = await openOnMilestone(browser, testInfo, LESSON.S1));
+      await stubShowcaseVerdict(context, 'fail');
+      const mastery = new MasteryPage(page, lang);
+      await startMilestone(page, lang);
+      const [s1] = await mastery.playNodes(['S1'], { reading: 'wrong' });
+      attachSteps([s1]);
+      expect(s1.outcome, 'S1 verdict').toBe('fail');
+      expect(s1.nextNode).toBe('P1');
+      await expect(mastery.steps.stepPills().filter({ hasText: 'S1' }), 'S1 not ticked').not.toContainText('✓');
+      await expect(mastery.steps.stepPills().filter({ hasText: 'S2' }), 'S2 not ticked').not.toContainText('✓');
+      await expectStillOnMilestone(page, lang, level, next);
+    });
+  });
 
   // ------------------------------------------------------------------
   // S1 FAIL

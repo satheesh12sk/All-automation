@@ -1,4 +1,5 @@
 import { expect, Page } from '@playwright/test';
+import { appPath, portalAllPage } from '../../../config/environments';
 import { gotoApp } from '../../utils/appNav';
 import { AppLanguage, languageByCode } from '../../utils/languages';
 import { copy, copyRe } from '../../utils/UiCopy';
@@ -31,9 +32,17 @@ export class DiscoveryLoginPage {
     /** Grade selected during guest login (Grade 1..5). Config-driven; default "2". */
     static readonly DEFAULT_GRADE = process.env.GRADE || '2';
 
-    constructor(page: Page, shellLang: AppLanguage = languageByCode('english')) {
+    /**
+     * lab2/UAT only: the learning language to set inside ALL after the portal login. Their portal
+     * login has no language pill, so the language the learner would have picked there is written to
+     * ALL's session (all-session.learner.language) instead; ALL then shows it from the audio check on.
+     */
+    private readonly appLang?: AppLanguage;
+
+    constructor(page: Page, shellLang: AppLanguage = languageByCode('english'), appLang?: AppLanguage) {
         this.page = page;
         this.shellLang = shellLang;
+        this.appLang = appLang;
     }
 
     // ============================================
@@ -68,6 +77,8 @@ export class DiscoveryLoginPage {
      */
     static async openIn(page: Page, lang: AppLanguage): Promise<DiscoveryLoginPage> {
         await new DiscoveryLoginPage(page).navigate();
+        // lab2/UAT: the portal login is English-only; the language is set inside ALL after login.
+        if (appPath('')) return new DiscoveryLoginPage(page, languageByCode('english'), lang);
         if (lang.code !== 'en') await new LanguagePicker(page).select(lang);
         return new DiscoveryLoginPage(page, lang);
     }
@@ -122,16 +133,27 @@ export class DiscoveryLoginPage {
     }
 
     /**
-     * lab2's /home card page: open ALL from the first card. The portal shows ALL in a same-origin
+     * lab2/UAT's /home card page: open ALL from the first card. The portal shows ALL in a same-origin
      * iframe at /learn; it is then reopened top-level (gotoApp) so every page object drives ALL
      * directly — same session, since localStorage is shared.
      */
     async continueToAll(): Promise<void> {
         await expect(this.portalCardButtons().first()).toBeVisible({ timeout: 30000 });
         await this.portalCardButtons().first().click();
-        await this.page.waitForURL(/\/learn(\?|$)/, { timeout: 30000 });
+        // The card must open the environment's ALL page: /learn on lab2, /all-v4 on UAT.
+        const expected = portalAllPage();
+        await this.page.waitForURL((url) => (expected ? url.pathname.replace(/\/$/, '') === expected : !/\/home\/?$/.test(url.pathname)), { timeout: 30000 });
         await gotoApp(this.page, '/audio-check');
         await this.page.waitForURL(/\/audio-check/, { timeout: 30000 });
+        if (this.appLang && this.appLang.code !== 'en') {
+            await this.page.evaluate((code) => {
+                const session = JSON.parse(localStorage.getItem('all-session') ?? '{"state":{},"version":0}');
+                session.state.learner = { ...session.state.learner, language: code };
+                localStorage.setItem('all-session', JSON.stringify(session));
+            }, this.appLang.code);
+            await gotoApp(this.page, '/audio-check');
+            await this.page.waitForURL(/\/audio-check/, { timeout: 30000 });
+        }
     }
 
     // ============================================

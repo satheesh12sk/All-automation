@@ -110,11 +110,19 @@ export class MasteryPage {
     resultPercent = () => this.page.locator('[class*="_resultPercent_"]');
     resultHeadline = () => this.page.locator('[class*="_resultHeadline_"]');
     resultSub = () => this.page.locator('[class*="_resultSub_"]');
+    // Per-word marks on the reading card after feedback (UAT shows these instead of a percentage).
+    markedWords = () => this.page.locator('[class*="_card_"] [class*="_word_"]');
+    rightWords = () => this.page.locator('[class*="_card_"] [class*="_word_"][class*="_right_"]');
     hearts = () => this.page.locator('[class*="_hearts_"]');
     lostHearts = () => this.page.locator('[class*="_heartLost_"], [class*="_heartEmpty_"]');
     actionButton = () => this.page.locator('button:not([disabled])').filter({ hasText: this.actionRe }).first();
-    yesButton = () => this.page.getByRole('button', { name: this.text('selfPacedYes', { exact: true }) });
-    noButton = () => this.page.getByRole('button', { name: this.text('selfPacedNo', { exact: true }) });
+    // On lab2/UAT's demo item the 👆 hand is inside the right answer's button ("ಇಲ್ಲ 👆"), so allow it.
+    yesButton = () => this.page.getByRole('button', { name: this.withHand('selfPacedYes') });
+    noButton = () => this.page.getByRole('button', { name: this.withHand('selfPacedNo') });
+    private withHand(key: UiCopyKey): RegExp {
+        const hand = '[\\s\\p{Extended_Pictographic}\\uFE0F]*';
+        return new RegExp(`^${hand}(?:${this.text(key).source})${hand}$`, 'iu');
+    }
 
     /** Text below the node strip (the strip itself ends with "🏆 S2"). */
     async screenText(): Promise<string> {
@@ -167,8 +175,11 @@ export class MasteryPage {
         const percentText = await read(this.resultPercent());
         const action = (await this.actionButton().innerText({ timeout: 10000 }).catch(() => '')).replace(/➔/g, '').trim();
         const headline = (await read(this.resultHeadline())) || (await read(noHear));
+        // No percentage on the card (UAT): score = words marked right / words on the card.
+        const words = /\d+/.test(percentText) ? 0 : await this.markedWords().count();
         return {
-            percent: /\d+/.test(percentText) ? Number(percentText.match(/\d+/)![0]) : null,
+            percent: /\d+/.test(percentText) ? Number(percentText.match(/\d+/)![0])
+                : words ? Math.round((100 * await this.rightWords().count()) / words) : null,
             headline,
             sub: await read(this.resultSub()),
             action,
@@ -200,7 +211,9 @@ export class MasteryPage {
 
     /** Like playCurrentStep(), for a step already running (e.g. after checking its first item by hand). */
     async finishCurrentStep(opts: StepOptions = {}): Promise<MasteryStepResult> {
-        const node = (await this.page.locator('.all-step-pill--current').first().innerText()).trim();
+        // Practice pills carry --current; showcase (🏆) pills do not, so fall back to the header badge "M4 · S2".
+        const pill = this.page.locator('.all-step-pill--current').first();
+        const node = (await pill.isVisible() ? await pill.innerText() : (await this.screenText()).match(/\bM\d · ([PS]\d+)\b/)?.[1] ?? '').trim();
         const mechanic = (await this.screenText()).match(/^\S+ · (.+?) \d+ \/ \d+/)?.[1] ?? '';
         return this.runStep({ node, mechanic }, opts);
     }
@@ -220,7 +233,9 @@ export class MasteryPage {
         const hintTail = copy('selfPacedHint', this.lang).map((h) => escapeRe(h.split('·').pop()!.trim())).join('|');
         const selfPacedRe = new RegExp(`(?:${hintTail})\\s+(.+?)\\s+(?:${s(this.text('selfPacedStart'))})`, 'i');
         const completeRe = new RegExp(`🎉\\s*(?:${s(this.text('milestoneComplete', { patterns: { number: '\\d+' } }))}|${s(this.text(['hurray', 'allMilestonesComplete']))}).*?(?=${s(this.text('returnToRoadmap'))}|$)`, 'i');
-        const questionRe = new RegExp(`${s(this.text('selfPacedQuestion'))}\\s*(\\S+)\\s+${s(this.text('selfPacedNo'))}\\s+${s(this.text('selfPacedYes'))}`, 'i');
+        // The demo's 👆 hand can sit anywhere around the answers ("ಇಲ್ಲ 👆 ಹೌದು").
+        const gap = '[\\s\\p{Extended_Pictographic}\\uFE0F]+';
+        const questionRe = new RegExp(`${s(this.text('selfPacedQuestion'))}${gap.replace('+', '*')}([^\\s\\p{Extended_Pictographic}]+)${gap}${s(this.text('selfPacedNo'))}${gap}${s(this.text('selfPacedYes'))}`, 'iu');
         const startNextRe = new RegExp(`^\\s*${s(this.text('startStep', { patterns: { step: '[PS]\\d+' } }))}`, 'i');
 
         // Record what a screen tells us (verdict, step summary, self-paced text). Called on every
@@ -306,6 +321,13 @@ export class MasteryPage {
     private async answerWordQuestion(word: string): Promise<void> {
         // \p{M} keeps vowel signs (Telugu/Hindi/Kannada matras), which are part of the word.
         const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{M}\p{N}'\s]/gu, '').trim();
+        // lab2/UAT demo item: a 👆 hand (aria-hidden, beside or inside the button) marks the answer to give.
+        const hinted = this.yesButton().or(this.noButton()).filter({ hasText: '👆' })
+            .or(this.page.locator('xpath=//*[@aria-hidden="true" and contains(., "👆")]/parent::*/button'));
+        if (await hinted.count() === 1) {
+            await hinted.click();
+            return;
+        }
         const seen = norm(this.lastSentence).split(/\s+/).includes(norm(word));
         await (seen ? this.yesButton() : this.noButton()).click();
     }
