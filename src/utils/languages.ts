@@ -9,6 +9,7 @@ export const LANGUAGES = {
   hi: { code: 'hi', name: 'hindi', nativeLabel: 'हिन्दी', englishLabel: 'Hindi', dataDir: 'hindi' },
   te: { code: 'te', name: 'telugu', nativeLabel: 'తెలుగు', englishLabel: 'Telugu', dataDir: 'telugu' },
   kn: { code: 'kn', name: 'kannada', nativeLabel: 'ಕನ್ನಡ', englishLabel: 'Kannada', dataDir: 'kannada' },
+  as: { code: 'as', name: 'assamese', nativeLabel: 'অসমীয়া', englishLabel: 'Assamese', dataDir: 'assamese' },
 } as const;
 
 export type LangCode = keyof typeof LANGUAGES;
