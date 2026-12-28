@@ -48,7 +48,7 @@ const WRONG_TRANSCRIPT: Record<LangCode, string> = {
 /** "We couldn't hear that": the fixed message, or one of the Read Aloud notHeard prompts. */
 export const NO_HEAR: UiCopyKey[] = ['masteryNoHear', 'masteryNotHeardPrompts'];
 /** Buttons that move a step along (feedback, transitions, self-paced controls). */
-const ACTION_KEYS: UiCopyKey[] = ['masteryNext', 'masteryContinue', 'selfPacedStart', 'selfPacedFinish', 'masteryTryAgain', 'masteryReadAlong', 'masteryNowIRead'];
+const ACTION_KEYS: UiCopyKey[] = ['masteryNext', 'masteryContinue', 'selfPacedStart', 'speedRoundStart', 'selfPacedFinish', 'masteryTryAgain', 'masteryReadAlong', 'masteryNowIRead'];
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**

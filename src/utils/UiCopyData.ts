@@ -187,6 +187,8 @@ export const UI_COPY_DATA = {
   masteryPiecesReadWell: { en: ['pieces read well'], hi: ['अंश अच्छे से पढ़े'], te: ['భాగాలు బాగా చదివారు'], kn: ['ತುಣುಕುಗಳನ್ನು ಚೆನ್ನಾಗಿ ಓದಿದ್ದು'], as: ["অংশ ভালকৈ পঢ়া হ'ল"] },
   // SPR_START
   selfPacedStart: { en: ['START'], hi: ['शुरू करो'], te: ['ప్రారంభించండి'], kn: ['ಪ್ರಾರಂಭಿಸಿ'], as: ['আৰম্ভ কৰক'] },
+  // SPEED_ROUND_START: the "Speed round!" intro button (hi differs from SPR_START: शुरू करें vs शुरू करो)
+  speedRoundStart: { en: ["Start"], hi: ["शुरू करें"], te: ["ప్రారంభించండి"], kn: ["ಪ್ರಾರಂಭಿಸಿ"], as: ["আৰম্ভ কৰক"] },
   // SPR_FINISH
   selfPacedFinish: { en: ['FINISH'], hi: ['पूरा करो'], te: ['ముగించండి'], kn: ['ಮುಗಿಸಿ'], as: ['শেষ কৰক'] },
   // SPR_HINT_WORD / SPR_HINT_GROUP
