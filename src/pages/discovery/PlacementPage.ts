@@ -130,8 +130,10 @@ export class PlacementPage {
             const tapped = await this.tapWrongLetter(target);
             rounds.push({ round, target, tapped });
             // Next round (counter changes) or end of set (bubbles disappear).
+            // Short textContent timeout: after the last round the counter goes away with the set,
+            // and a default-length wait inside one poll call outlasted the poll (TC-012, Dec 2026).
             await expect.poll(async () => !(await this.letterBubbles().first().isVisible())
-                || ((await this.progressLabel().textContent()) || '').trim() !== round, { timeout: 15000 }).toBe(true);
+                || ((await this.progressLabel().textContent({ timeout: 1000 }).catch(() => null)) ?? '').trim() !== round, { timeout: 15000 }).toBe(true);
         }
         throw new Error(`Letter Hunt did not end within ${maxRounds} rounds`);
     }

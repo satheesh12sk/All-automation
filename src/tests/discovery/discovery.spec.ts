@@ -56,10 +56,6 @@ test.describe('Discovery + F1 entry', () => {
     await expect(page).toHaveURL(/\/discover/);
   });
 
-  test('TC-002 choose help language', async () => {
-    test.skip(true, 'Not in this build: there is no help-language popup on axl-test, lab2 or UAT (after the audio check the app goes straight to /discover, as TC-001 checks). Test case needs updating.');
-  });
-
   test('TC-003 choose the learning language @regression', async ({ lang }) => {
     const picker = new LanguagePicker(page);
     await picker.select(lang);

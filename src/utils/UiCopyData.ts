@@ -92,6 +92,19 @@ export const UI_COPY_DATA = {
   startMilestoneActivity: {
     en: ['Start {milestone} Activity'], hi: ['{milestone} गतिविधि शुरू करें'], te: ['{milestone} కార్యకలాపం ప్రారంభించండి'], kn: ['{milestone} ಚಟುವಟಿಕೆ ಪ್ರಾರಂಭಿಸಿ'],
   },
+  // ---- Session story (STORY_*), shown once per session before the ALL activity (UAT, Dec 2026) ----
+  // The app offers it only for en/te/kn (sessionStory: ["en","te","kn"]); hi strings exist but are not shown.
+  storyRoadmapCta: { en: ['Read a story'], hi: ['एक कहानी पढ़ो'], te: ['ఒక కథ చదవండి'], kn: ['ಒಂದು ಕಥೆ ಓದಿ'] },
+  storyIntroTitle: {
+    en: ["Hi there! Let's read a story first."], hi: ['नमस्ते! पहले एक कहानी पढ़ते हैं।'], te: ['హాయ్! ముందు ఒక కథ చదువుదాం.'], kn: ['ನಮಸ್ಕಾರ! ಮೊದಲು ಒಂದು ಕಥೆ ಓದೋಣ.'],
+  },
+  storyIntroCta: { en: ["Read today's story"], hi: ['आज की कहानी पढ़ो'], te: ['ఈ రోజు కథ చదవండి'], kn: ['ಇಂದಿನ ಕಥೆ ಓದಿ'] },
+  storyListen: { en: ['Listen to this page'], hi: ['यह पन्ना सुनो'], te: ['ఈ పేజీ విను'], kn: ['ಈ ಪುಟವನ್ನು ಕೇಳು'] },
+  storyNextPage: { en: ['Next page'], hi: ['अगला पन्ना'], te: ['తదుపరి పేజీ'], kn: ['ಮುಂದಿನ ಪುಟ'] },
+  storyFinish: { en: ['Finish'], hi: ['पूरा करो'], te: ['పూర్తి చేయండి'], kn: ['ಮುಗಿಸಿ'] },
+  storyPageOf: { en: ['Page {page} of {total}'], hi: ['पन्ना {page} / {total}'], te: ['పేజీ {page} / {total}'], kn: ['ಪುಟ {page} / {total}'] },
+  storyDone: { en: ['Story done'], hi: ['कहानी पूरी'], te: ['కథ పూర్తయింది'], kn: ['ಕಥೆ ಮುಗಿಯಿತು'] },
+  storyStartSession: { en: ['Start my ALL session'], hi: ['मेरा ALL सत्र शुरू करो'], te: ['నా ALL సెషన్ ప్రారంభించండి'], kn: ['ನನ್ನ ALL ಅವಧಿ ಪ್ರಾರಂಭಿಸಿ'] },
   // ---- Foundation F1–F3 games (Letter Train / Hunt / Launcher, Memory Challenge) ----
   // Copied from the app's i18n dictionaries (bundle keys in each comment); trailing "➜" dropped.
   // FOUNDATION_COMPLETE_TITLE
@@ -170,6 +183,8 @@ export const UI_COPY_DATA = {
   masteryTimeUp: { en: ["Time's up! Try a little faster.", "Time's up! You lost a heart."], hi: ['समय खत्म! थोड़ा तेज़ पढ़ने की कोशिश करो।', 'समय खत्म! एक दिल कम हो गया।'], te: ['సమయం అయిపోయింది! కొంచెం వేగంగా చదవడానికి ప్రయత్నించండి.', 'సమయం అయిపోయింది! ఒక హృదయం పోయింది.'], kn: ['ಸಮಯ ಮುಗಿಯಿತು! ಸ್ವಲ್ಪ ವೇಗವಾಗಿ ಓದಲು ಪ್ರಯತ್ನಿಸಿ.', 'ಸಮಯ ಮುಗಿಯಿತು! ಒಂದು ಹೃದಯ ಕಳೆದುಹೋಯಿತು.'] },
   // RAL_FEEDBACK_NOHEAR
   masteryNoHear: { en: ["We couldn't hear that. Let's try again."], hi: ['हमें सुनाई नहीं दिया। फिर से कोशिश करते हैं।'], te: ['మాకు వినిపించలేదు. మళ్లీ ప్రయత్నిద్దాం.'], kn: ['ನಮಗೆ ಕೇಳಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸೋಣ.'] },
+  // Since Dec 2026 (lab2): a silent recording shows this for ~4 s and returns to the same item, attempt not used (ASR_HEARD_NOTHING).
+  asrHeardNothing: { en: ["We didn't hear you. Tap the mic and say it again."], hi: ['हमें तुम्हारी आवाज़ सुनाई नहीं दी। माइक दबाओ और फिर से बोलो।'], te: ['మీ మాట మాకు వినిపించలేదు. మైక్ నొక్కి మళ్ళీ చెప్పండి.'], kn: ['ನಿಮ್ಮ ಧ್ವನಿ ನಮಗೆ ಕೇಳಿಸಲಿಲ್ಲ. ಮೈಕ್ ಒತ್ತಿ ಮತ್ತೆ ಹೇಳಿ.'] },
   // RAL_SUMMARY_READ_WELL
   masteryPiecesReadWell: { en: ['pieces read well'], hi: ['अंश अच्छे से पढ़े'], te: ['భాగాలు బాగా చదివారు'], kn: ['ತುಣುಕುಗಳನ್ನು ಚೆನ್ನಾಗಿ ಓದಿದ್ದು'] },
   // SPR_START
@@ -177,7 +192,8 @@ export const UI_COPY_DATA = {
   // SPR_FINISH
   selfPacedFinish: { en: ['FINISH'], hi: ['पूरा करो'], te: ['ముగించండి'], kn: ['ಮುಗಿಸಿ'] },
   // SPR_HINT_WORD / SPR_HINT_GROUP
-  selfPacedHint: { en: ['Tap to see each word · read it, then tap again', 'Tap to see each group of words · read it, then tap again'], hi: ['हर शब्द देखने के लिए टैप करो · उसे पढ़ो, फिर दोबारा टैप करो', 'शब्दों का हर समूह देखने के लिए टैप करो · उसे पढ़ो, फिर दोबारा टैप करो'], te: ['ప్రతి పదాన్ని చూడటానికి ట్యాప్ చేయండి · దాన్ని చదివి, మళ్లీ ట్యాప్ చేయండి', 'ప్రతి పదాల సమూహాన్ని చూడటానికి ట్యాప్ చేయండి · దాన్ని చదివి, మళ్లీ ట్యాప్ చేయండి'], kn: ['ಪ್ರತಿ ಪದವನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ · ಅದನ್ನು ಓದಿ, ನಂತರ ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ', 'ಪ್ರತಿ ಪದ ಗುಂಪನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ · ಅದನ್ನು ಓದಿ, ನಂತರ ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ'] },
+  // SPR_HINT_* — the 3rd entry is the UAT (Dec 2026) audio-led version: "Listen and follow each word · tap to pause".
+  selfPacedHint: { en: ['Tap to see each word · read it, then tap again', 'Tap to see each group of words · read it, then tap again', 'Listen and follow each word · tap to pause'], hi: ['हर शब्द देखने के लिए टैप करो · उसे पढ़ो, फिर दोबारा टैप करो', 'शब्दों का हर समूह देखने के लिए टैप करो · उसे पढ़ो, फिर दोबारा टैप करो', 'सुनो और हर शब्द के साथ चलो · रोकने के लिए टैप करो'], te: ['ప్రతి పదాన్ని చూడటానికి ట్యాప్ చేయండి · దాన్ని చదివి, మళ్లీ ట్యాప్ చేయండి', 'ప్రతి పదాల సమూహాన్ని చూడటానికి ట్యాప్ చేయండి · దాన్ని చదివి, మళ్లీ ట్యాప్ చేయండి', 'విని ప్రతి పదాన్ని అనుసరించండి · ఆపడానికి ట్యాప్ చేయండి'], kn: ['ಪ್ರತಿ ಪದವನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ · ಅದನ್ನು ಓದಿ, ನಂತರ ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ', 'ಪ್ರತಿ ಪದ ಗುಂಪನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ · ಅದನ್ನು ಓದಿ, ನಂತರ ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ', 'ಕೇಳಿ ಮತ್ತು ಪ್ರತಿ ಪದವನ್ನು ಅನುಸರಿಸಿ · ನಿಲ್ಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ'] },
   // SPR_QUESTION
   selfPacedQuestion: { en: ['Did you see this word in the text?'], hi: ['क्या तुमने यह शब्द पाठ में देखा?'], te: ['ఈ పదాన్ని పాఠంలో చూశారా?'], kn: ['ಈ ಪದವನ್ನು ಪಠ್ಯದಲ್ಲಿ ನೋಡಿದ್ದೀರಾ?'] },
   // SPR_YES
@@ -203,8 +219,12 @@ export const UI_COPY_DATA = {
   // RESULT_LOAD_FAILED (the app's message when a result cannot be fetched)
   resultLoadFailed: { en: ["We couldn't get your result. Please try again."], hi: ['आपका परिणाम नहीं मिल सका। कृपया फिर से प्रयास करें।'], te: ['మీ ఫలితం పొందలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.'], kn: ['ನಿಮ್ಮ ಫಲಿತಾಂಶ ಪಡೆಯಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.'] },
   // ALL_MILESTONES_COMPLETE_TITLE (course-complete screen after M9, when the app renders it)
+  // ALL_MILESTONES_COMPLETE_TITLE: axl-test wording first, then the UAT build's ("… completed all levels!").
   allMilestonesComplete: {
-    en: ['You finished every milestone!'], hi: ['तुमने सभी माइलस्टोन पूरे कर लिए!'], te: ['మీరు అన్ని మైలురాళ్ళు పూర్తి చేశారు!'], kn: ['ನೀವು ಎಲ್ಲಾ ಮೈಲಿಗಲ್ಲುಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದ್ದೀರಿ!'],
+    en: ['You finished every milestone!', 'Congratulations, you have completed all levels!'],
+    hi: ['तुमने सभी माइलस्टोन पूरे कर लिए!', 'बधाई हो, तुमने सभी लेवल पूरे कर लिए!'],
+    te: ['మీరు అన్ని మైలురాళ్ళు పూర్తి చేశారు!', 'అభినందనలు, మీరు అన్ని స్థాయిలు పూర్తి చేశారు!'],
+    kn: ['ನೀವು ಎಲ್ಲಾ ಮೈಲಿಗಲ್ಲುಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದ್ದೀರಿ!', 'ಅಭಿನಂದನೆಗಳು, ನೀವು ಎಲ್ಲಾ ಹಂತಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದ್ದೀರಿ!'],
   },
   // HURRAY
   hurray: { en: ['Hurray!!!'], hi: ['शाबाश!!!'], te: ['అభినందనలు!!!'], kn: ['ಅಭಿನಂದನೆಗಳು!!!'] },

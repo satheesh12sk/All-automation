@@ -28,6 +28,9 @@ import { overrideStage, StageHandle } from '../../utils/stageOverride';
  *   - S1 PASS continues to P7; the next milestone needs S2 too (sheet: "P1 → S1 → M5").
  *   - No Word Wall step exists in M4–M8; M7 paragraphs do not move bottom-to-top.
  *   - M9 P1 is a plain paragraph (no image, no highlighting); there is no M10 — M9 ends the course.
+ *   - A practice step opens with a "💡 Demo" item the first time its mechanic is played (not counted,
+ *     always NEXT); P1 checks run on the first counted item (MasteryPage.finishDemoIfShown).
+ *     The header counter "n / 10" counts items done, so the first counted item shows 0 / 10.
  */
 export interface MasterySheetCases {
   level: MasteryLevel;
@@ -43,8 +46,6 @@ export interface MasterySheetCases {
   noSkip?: string;
   /** S1 pass (REG-055/069). Without it, the full-pass test plays S1 itself. */
   s1Pass?: string;
-  /** M4: Word Wall after S1 (REG-057) — not in this build. */
-  wordWall?: string;
   /** S2 pass (REG-058). Without it, the full-pass test plays S2 itself. */
   s2Pass?: string;
   /** Full pass → next milestone (REG-059/063/066/071). */
@@ -149,6 +150,7 @@ export function defineMasterySuite(cases: MasterySheetCases): void {
         await startMilestone(page, lang);
         await expectP1Intro(mastery);
         await mastery.steps.startCurrentStep();
+        await mastery.finishDemoIfShown(); // the demo item always continues with NEXT; the errors are checked on a counted item
       });
 
       test.afterEach(async ({}, testInfo) => {
@@ -165,6 +167,7 @@ export function defineMasterySuite(cases: MasterySheetCases): void {
         test(`${cases.wrongReading} ${level} P1 rejects an incorrect reading: try again, read along, final try @regression`, async () => {
           await mastery.expectReadingItem();
           const text = await mastery.cardText();
+          const done = await mastery.itemsDone();
           test.info().annotations.push({ type: 'item', description: text });
 
           const first = await mastery.readCurrentItem('wrong');
@@ -189,8 +192,9 @@ export function defineMasterySuite(cases: MasterySheetCases): void {
           test.info().annotations.push({ type: 'feedback', description: [first, second, last].map((f) => `${f.percent}% ${f.headline} → ${f.action}`).join('\n') });
 
           await mastery.clickAction(mastery.label('masteryNext'));
-          await expect(page.locator('body')).toContainText(/2 \/ 10/);
-          expect(await mastery.cardText(), 'next item is a new text').not.toBe(text);
+          await mastery.expectReadingItem();
+          await expect.poll(() => mastery.cardText(), { message: 'next item is a new text' }).not.toBe(text);
+          await expect(mastery.progressCount(), 'the missed item still counts as done').toHaveText(new RegExp(`^\\s*${done + 1}\\s*/`));
         });
       }
 
@@ -199,6 +203,7 @@ export function defineMasterySuite(cases: MasterySheetCases): void {
           await mastery.expectReadingItem();
           // The item's timer ("⏱ 20s") runs from when the item appears, and the recording ends with it.
           const timeLeft = Number((await mastery.timerChip().innerText()).match(/\d+/)?.[0] ?? 20);
+          const text = await mastery.cardText();
           const started = Date.now();
           const pending = mastery.readCurrentItem('silent');
           await expect(mastery.countdown(), 'recording countdown is shown').toHaveText(/00:\d\d/);
@@ -207,10 +212,16 @@ export function defineMasterySuite(cases: MasterySheetCases): void {
           test.info().annotations.push({ type: 'timeout', description: `"${feedback.headline}" after ${seconds}s (${timeLeft}s left on the timer when the mic was tapped) → ${feedback.action}` });
 
           expect(seconds, 'recording runs until the item\'s time is up').toBeGreaterThanOrEqual(Math.min(15, timeLeft - 3));
-          await expect(page.locator('body')).toContainText(mastery.text('masteryNoHear'));
-          expect(feedback.action).toMatch(mastery.label('masteryTryAgain'));
-
-          await mastery.clickAction(mastery.label('masteryTryAgain'));
+          if (mastery.text('asrHeardNothing').test(feedback.headline)) {
+            // Current build: "We didn't hear you. Tap the mic and say it again." then the same item, attempt not used.
+            expect(await mastery.cardText(), 'the same item stays on screen').toBe(text);
+            await expect(page.locator('body')).toContainText(mastery.text('masteryTry', { vars: { attempt: 1 } }));
+          } else {
+            // Older build: "We couldn't hear that. Let's try again." with TRY AGAIN.
+            expect(feedback.headline).toMatch(mastery.text('masteryNoHear'));
+            expect(feedback.action).toMatch(mastery.label('masteryTryAgain'));
+            await mastery.clickAction(mastery.label('masteryTryAgain'));
+          }
           await expect(mastery.micButton(), 'the learner can read again').toBeEnabled();
           const retry = await mastery.readCurrentItem('correct');
           expect(retry.percent).toBe(100);
@@ -271,7 +282,8 @@ export function defineMasterySuite(cases: MasterySheetCases): void {
       await expectP1Intro(mastery);
       await mastery.steps.startCurrentStep();
 
-      await mastery.expectReadingItem();
+      const demo = await mastery.finishDemoIfShown();
+      if (demo) test.info().annotations.push({ type: 'demo', description: `Demo item read first (not counted): ${demo}` });
       await expect(mastery.hint()).toHaveText(mastery.text('masteryPromptTry1'));
       await expect(mastery.controlLabel()).toHaveText(mastery.text('masteryTapMic'));
       const text = await mastery.cardText();
@@ -350,12 +362,6 @@ export function defineMasterySuite(cases: MasterySheetCases): void {
       });
     }
 
-    if (cases.wordWall) {
-      test(`${cases.wordWall} ${level} Word Wall loads after S1 @regression`, async () => {
-        test.fixme(true, 'Not in this build: no Word Wall step in the M4–M8 config; after S1 the app goes straight to P7 (checked in the S1 test).');
-      });
-    }
-
     if (cases.s2Pass) {
       test(`${cases.s2Pass} ${level} S2 is passed when the readings meet the 80% threshold @regression`, async () => {
         test.setTimeout(30 * 60_000);
@@ -421,20 +427,22 @@ export function defineMasterySuite(cases: MasterySheetCases): void {
           await startMilestone(page, lang);
           await mastery.steps.expectStepIntro('P1');
           await mastery.steps.startCurrentStep();
-          await mastery.expectReadingItem();
+          await mastery.finishDemoIfShown();
+          const done = await mastery.itemsDone();
+          const counter = (n: number) => new RegExp(`^\\s*${n}\\s*/`);
 
           await context.setOffline(true);
           const offline = await mastery.readCurrentItem('correct');
           expect(offline.percent, 'reading is scored while offline').toBe(100);
           await mastery.clickAction(mastery.label('masteryNext'));
-          await expect(page.locator('body')).toContainText(/2 \/ 10/);
+          await expect(mastery.progressCount()).toHaveText(counter(done + 1));
           await mastery.expectReadingItem();
           const second = await mastery.readCurrentItem('correct');
           expect(second.percent).toBe(100);
 
           await context.setOffline(false);
           await mastery.clickAction(mastery.label('masteryNext'));
-          await expect(page.locator('body')).toContainText(/3 \/ 10/);
+          await expect(mastery.progressCount()).toHaveText(counter(done + 2));
           await mastery.expectReadingItem();
           test.info().annotations.push({ type: 'behaviour', description: `Offline: "${offline.headline}" (${offline.percent}%) → NEXT; items 1–2 read offline, item 3 after reconnecting. Practice is scored in the browser.` });
         });

@@ -18,6 +18,7 @@ test('UI-05 Foundation journey map: level pills and Start buttons reflow without
 
   await gotoApp(page, '/roadmap');
   await expect(roadmap.tiles().first()).toBeVisible({ timeout: 30000 });
+  await roadmap.skipStoryIfDue(); // the session story replaces START until read (en/te/kn)
   await expectNoHorizontalOverflow(page);
   await expectNoOverlap(roadmap.tiles(), 'roadmap tiles');
   await expectReachable(roadmap.activeTile(), 'active stage tile (F1)');
