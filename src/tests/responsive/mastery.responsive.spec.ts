@@ -52,6 +52,7 @@ test('UI-13 Mastery journey map: M4 tile, node strip (P1 … 🏆 S2) and Start 
 
   await gotoApp(page, '/roadmap');
   await expect(roadmap.tiles().first()).toBeVisible({ timeout: 30000 });
+  await roadmap.skipStoryIfDue(); // the session story replaces START until read (en/te/kn)
   await expectNoHorizontalOverflow(page);
   await expectNoOverlap(roadmap.tiles(), 'roadmap tiles');
   await expectReachable(roadmap.activeTile(), 'active stage tile (M4)');
