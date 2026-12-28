@@ -188,12 +188,23 @@ export class FoundationPage {
      * Play the step on the UP NEXT card to its end and return what was played and what comes next.
      * Throws with the current screen text if nothing actionable appears for `stallMs`.
      */
-    async playCurrentStep({ stallMs = 60000, maxMs = 20 * 60000, until }: {
+    async playCurrentStep({ stallMs = 60000, maxMs = 20 * 60000, until, onScreen, wrongOnce = false }: {
         stallMs?: number;
         maxMs?: number;
         /** Stop as soon as this is true (nextNode "UNTIL"), e.g. to check a screen mid-step. */
         until?: () => Promise<boolean>;
+        /**
+         * Called with the kind of screen being shown ("hunt-question", "launcher-feedback-wrong",
+         * "memory-repeat", "transition: NEXT LEVEL" …) before it is acted on, or right after an
+         * answer for feedback screens. Used by the screenshot tour (src/tests/tour).
+         */
+        onScreen?: (kind: string) => Promise<void>;
+        /** Give one wrong Letter Hunt and one wrong Letter Launcher answer, to show the wrong-answer feedback. */
+        wrongOnce?: boolean;
     } = {}): Promise<StepResult> {
+        const shot = async (kind: string) => { if (onScreen) await onScreen(kind); };
+        let huntWrongLeft = wrongOnce ? 1 : 0;
+        let launcherWrongLeft = wrongOnce ? 1 : 0;
         await this.installAudioHook();
         const start = await this.waitForUpNext();
         const t0 = Date.now();
@@ -205,6 +216,7 @@ export class FoundationPage {
         let promptWaitSince = 0;
         let huntMisses = 0;
         let launcherMisses = 0;
+        let listenClickedAt = 0;
 
         await this.clearPlayed();
         await this.startCurrentStep();
@@ -224,21 +236,25 @@ export class FoundationPage {
                 return { node: start.node, mechanic: start.mechanic, nextNode: next.node, stats, notes, durationMs: Date.now() - t0 };
             }
             if (this.either('foundationComplete', { patterns: { number: '\\d+' } }).test(s.text) || this.either('returnToRoadmap').test(s.text)) {
+                await shot('stage-complete');
                 return { node: start.node, mechanic: start.mechanic, nextNode: 'COMPLETE', stats, notes, durationMs: Date.now() - t0 };
             }
 
             // ---- Memory Challenge: memorise, then repeat. ----
             if (this.either('memoryRemember').test(s.text) && (await this.memorySlots().count()) > 0) {
                 const seq = (await this.memorySlots().allInnerTexts()).map((x) => x.trim()).filter(Boolean);
-                if (seq.length) memorySequence = seq;
+                if (seq.length) { memorySequence = seq; await shot('memory-remember'); }
                 await this.page.waitForTimeout(100);
                 continue;
             }
             if (this.either('memoryRepeat').test(s.text) && memorySequence && (await this.memoryOptions().first().isEnabled().catch(() => false))) {
+                await shot('memory-repeat');
                 for (const token of memorySequence) {
                     await this.memoryOptions().filter({ hasText: optionLabel(token, 'i') }).first().click();
                 }
+                await shot('memory-answered');
                 await this.memoryCheck().click();
+                await shot('memory-feedback');
                 bump('memory rounds');
                 memorySequence = null;
                 acted();
@@ -251,7 +267,9 @@ export class FoundationPage {
             if (matchBtn) {
                 const shown = (await this.page.locator('[class*="_letter_"], [class*="_syllable_"]').first().innerText()).trim();
                 const spoken = await this.lastPromptToken();
-                const isMatch = spoken.toLowerCase() === shown.toLowerCase();
+                await shot('launcher-question');
+                const answerWrong = launcherWrongLeft > 0;
+                const isMatch = (spoken.toLowerCase() === shown.toLowerCase()) !== answerWrong;
                 // Same race as Letter Hunt: the round can end between reading and clicking.
                 const answered = await this.page.getByRole('button', { name: isMatch ? matchRe : this.either('launcherNoMatch', { exact: true }) })
                     .click({ timeout: 2000 }).then(() => true, (e) => {
@@ -259,6 +277,8 @@ export class FoundationPage {
                         return false;
                     });
                 if (!answered) continue;
+                if (answerWrong) launcherWrongLeft--;
+                await shot(answerWrong ? 'launcher-feedback-wrong' : 'launcher-feedback-right');
                 launcherMisses = 0;
                 bump('launcher answers');
                 await this.clearPlayed();
@@ -281,8 +301,12 @@ export class FoundationPage {
                     continue;
                 }
                 promptWaitSince = 0;
-                const option = this.page.locator('button[class*="_option_"]:not([disabled])')
-                    .filter({ hasText: optionLabel(target, 'i') }).first();
+                await shot('hunt-question');
+                const answerWrong = huntWrongLeft > 0;
+                const options = this.page.locator('button[class*="_option_"]:not([disabled])');
+                const option = answerWrong
+                    ? options.filter({ hasNotText: optionLabel(target, 'i') }).first()
+                    : options.filter({ hasText: optionLabel(target, 'i') }).first();
                 // The options re-render as a question appears and lock as a level ends, so a click can
                 // race the UI: on a miss, re-read the screen and try again; give up after 3 misses.
                 const clicked = await option.click({ timeout: 2000 }).then(() => true, (e) => {
@@ -293,6 +317,8 @@ export class FoundationPage {
                     return false;
                 });
                 if (!clicked) continue;
+                if (answerWrong) huntWrongLeft--;
+                await shot(answerWrong ? 'hunt-feedback-wrong' : 'hunt-feedback-right');
                 huntMisses = 0;
                 bump('hunt answers');
                 await this.clearPlayed();
@@ -302,6 +328,7 @@ export class FoundationPage {
 
             // ---- Barakhadi: LISTEN opens the syllable grid once the word has been played. ----
             if (await this.barakhadiWaiting().isVisible().catch(() => false)) {
+                await shot('barakhadi-listen');
                 await this.barakhadiWaiting().getByRole('button', { name: this.either('barakhadiListen') }).click();
                 await expect(this.barakhadiCells().first()).toBeVisible({ timeout: 20000 });
                 acted();
@@ -312,9 +339,11 @@ export class FoundationPage {
                 const word = (await this.barakhadiWord().innerText()).trim();
                 // Strip the demo hand (👆) that lab2/UAT draw inside the target cell.
                 const cells = [...new Set((await this.barakhadiCells().allInnerTexts()).map((t) => t.replace(/[\s\p{Extended_Pictographic}\uFE0F]+/gu, '')).filter(Boolean))];
+                await shot('barakhadi-grid');
                 for (const part of splitIntoCells(word, cells)) {
                     await this.barakhadiCells().filter({ hasText: optionLabel(part) }).first().click();
                 }
+                await shot('barakhadi-word-built');
                 const state = await this.barakhadiAnswer().getAttribute('data-state');
                 bump(state === 'done' ? 'barakhadi words' : 'barakhadi words wrong');
                 if (state !== 'done') notes.push(`Barakhadi "${word}" ended as ${state}`);
@@ -328,6 +357,7 @@ export class FoundationPage {
             // ---- Letter Train SPEAK card: set the transcript to the word, speaker → mic → stop. ----
             if (await this.speakCard().isVisible() && !(await this.nextButton().isEnabled())) {
                 const word = (await this.speakCard().innerText()).replace(this.leading('letterTrainSpeak'), '').trim();
+                await shot('speak-card');
                 await this.page.evaluate((w) => { (window as unknown as { __fakeTranscript: string }).__fakeTranscript = w; }, word);
                 const controls = () => this.page.locator('[class*="_controlsButtons_"] button:not([disabled])');
                 await controls().last().click();                                   // speaker (listen)
@@ -337,6 +367,7 @@ export class FoundationPage {
                 await controls().last().click();                                   // mic: stop
                 await expect(this.nextButton()).toBeEnabled({ timeout: 15000 });
                 const outcome = await this.page.locator('[data-outcome]').getAttribute('data-outcome').catch(() => null);
+                await shot(`speak-feedback-${outcome ?? 'unknown'}`);
                 bump(outcome === 'right' ? 'speak right' : 'speak wrong');
                 if (outcome !== 'right') notes.push(`SPEAK "${word}" was scored ${outcome ?? 'unknown'}`);
                 await this.nextButton().click();
@@ -344,8 +375,24 @@ export class FoundationPage {
                 continue;
             }
 
+            // ---- Letter Train LISTEN card (UAT/lab2): NEXT unlocks once the word has been played. ----
+            if (await this.nextButton().isVisible() && !(await this.nextButton().isEnabled())
+                && Date.now() - listenClickedAt > 10000) {
+                const speaker = this.page.locator('[class*="_controlsButtons_"] button:not([disabled])').last();
+                if (await speaker.isVisible().catch(() => false)) {
+                    await shot('listen-card');
+                    await speaker.click();
+                    listenClickedAt = Date.now();
+                    await expect(this.nextButton()).toBeEnabled({ timeout: 20000 }).catch(() => undefined);
+                    bump('listen cards');
+                    acted();
+                    continue;
+                }
+            }
+
             // ---- Letter Train learn cards. ----
             if (await this.nextButton().isVisible() && await this.nextButton().isEnabled()) {
+                await shot('learn-card');
                 await this.nextButton().click();
                 bump('train cards');
                 acted();
@@ -359,6 +406,7 @@ export class FoundationPage {
                 await this.clearPlayed();
                 // Match on the leading words only: icons such as "➔" are not part of the accessible name.
                 const words = /^[\p{L}\p{M}' ]+/u.exec(transition.label)?.[0].trim() ?? transition.label;
+                await shot(`transition: ${words}`);
                 await this.page.locator('button:not([disabled])').filter({ hasText: new RegExp(`^${HAND}${escapeRe(words)}`, 'iu') }).first().click();
                 acted();
                 continue;

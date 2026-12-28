@@ -7,6 +7,7 @@
     "test": "playwright test --project=chromium",
     "test:all": "playwright test --project=chromium --project=phone-android --project=phone-ios --project=tablet-ios --project=laptop-chromium --project=laptop-firefox --project=laptop-webkit --project=desktop-chromium --workers=2",
     "test:headed": "playwright test --headed",
+    "tour": "playwright test --project=tour --workers=1",
     "regression": "node scripts/run-e2e.js --regression",
     "e2e": "node scripts/run-e2e.js",
     "e2e:uat": "node scripts/run-e2e.js --env UAT",
