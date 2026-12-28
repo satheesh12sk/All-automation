@@ -56,8 +56,12 @@ test.describe('Discovery + F1 entry', () => {
     await expect(page).toHaveURL(/\/discover/);
   });
 
-  test('TC-002 choose help language', async () => {
-    test.skip(true, 'Not in this build: there is no help-language popup on axl-test, lab2 or UAT (after the audio check the app goes straight to /discover, as TC-001 checks). Test case needs updating.');
+  // TC-002 (choose help language) does not apply to this build: there is no help-language popup, and the
+  // app goes straight to /discover after the audio check. This checks that instead of the popup; the
+  // testcase/DiscoveryFullFlow.csv row still describes the popup and needs updating by its owner.
+  test('TC-002 no help-language popup after the audio check (replaces the popup step)', async () => {
+    await expect(page).toHaveURL(/\/discover/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('TC-003 choose the learning language @regression', async ({ lang }) => {
