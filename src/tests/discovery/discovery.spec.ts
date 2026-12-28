@@ -56,6 +56,14 @@ test.describe('Discovery + F1 entry', () => {
     await expect(page).toHaveURL(/\/discover/);
   });
 
+  // TC-002 (choose help language) does not apply to this build: there is no help-language popup, and the
+  // app goes straight to /discover after the audio check. This checks that instead of the popup; the
+  // testcase/DiscoveryFullFlow.csv row still describes the popup and needs updating by its owner.
+  test('TC-002 no help-language popup after the audio check (replaces the popup step)', async () => {
+    await expect(page).toHaveURL(/\/discover/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   test('TC-003 choose the learning language @regression', async ({ lang }) => {
     const picker = new LanguagePicker(page);
     await picker.select(lang);

@@ -16,6 +16,8 @@ export interface ReadingFeedback {
     sub: string;
     /** Next action offered: "NEXT", "TRY AGAIN", "READ ALONG", "CONTINUE". */
     action: string;
+    /** Only from a 'silent' reading: the app showed its "We didn't hear you" toast instead of feedback. */
+    heardNothing?: boolean;
 }
 
 export interface MasteryStepResult extends StepResult {
@@ -51,7 +53,10 @@ const WRONG_TRANSCRIPT: Record<LangCode, string> = {
     hi: 'ङञ झञ ढठथ',
     te: 'ఙఞ ఝఞ ఢఠథ',
     kn: 'ಙಞ ಝಞ ಢಠಥ',
+    as: 'ঙঞ ঝঞ ঢঠথ',
 };
+/** "We couldn't hear that": the fixed message, or one of the Read Aloud notHeard prompts. */
+export const NO_HEAR: UiCopyKey[] = ['masteryNoHear', 'masteryNotHeardPrompts'];
 /** Buttons that move a step along (feedback, transitions, self-paced controls). */
 const ACTION_KEYS: UiCopyKey[] = ['masteryNext', 'masteryContinue', 'selfPacedStart', 'selfPacedFinish', 'masteryTryAgain', 'masteryReadAlong', 'masteryNowIRead'];
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -154,9 +159,10 @@ export class MasteryPage {
     }
 
     /**
-     * The "💡 Demo" chip in the step header (COMMON_DEMO). Since Dec 2026 a practice step opens with a
-     * demo item ("We can see the moon.") the first time a mechanic is played; it does not count, has
-     * no "n / 10" counter and always continues with NEXT. Showcase steps (S1/S2) have no demo.
+     * The "💡 Demo" chip in the step header (COMMON_DEMO), in place of the "n / 10" counter. Since Dec 2026
+     * a practice step opens with a demo item ("We can see the moon.") the first time a mechanic is played;
+     * it does not count. Showcase steps (S1/S2) have no demo. Matched by class, so no copy (and no
+     * apostrophe in Assamese ডেম') is involved.
      */
     demoChip = () => this.page.locator('.all-demo-chip');
     /** Header counter "n / 10": items done so far (0 / 10 on the first counted item). */
@@ -166,22 +172,6 @@ export class MasteryPage {
     async itemsDone(): Promise<number> {
         await expect(this.progressCount()).toHaveText(/\d+\s*\/\s*\d+/);
         return Number((await this.progressCount().innerText()).match(/\d+/)![0]);
-    }
-
-    /**
-     * On a reading item: if it is the demo, read it and continue, so the caller is on the first
-     * counted item. Returns the demo's text, or null when there was no demo.
-     */
-    async finishDemoIfShown(): Promise<string | null> {
-        await this.expectReadingItem();
-        await expect(this.demoChip().or(this.progressCount()).first()).toBeVisible();
-        if (!(await this.demoChip().isVisible())) return null;
-        const text = await this.cardText();
-        await this.readCurrentItem('correct');
-        await this.clickAction(this.label('masteryNext'));
-        await expect(this.demoChip()).toBeHidden({ timeout: 15000 });
-        await this.expectReadingItem();
-        return text;
     }
 
     /** The text on the reading card, as shown. */
@@ -197,28 +187,50 @@ export class MasteryPage {
         const text = await this.cardText();
         const transcript = reading === 'correct' ? text : reading === 'wrong' ? WRONG_TRANSCRIPT[this.lang.code] : SILENT_TRANSCRIPT;
         await this.page.evaluate((t) => { (window as unknown as { __fakeTranscript: string }).__fakeTranscript = t; }, transcript);
-        // A previous "We didn't hear you" message (~4 s) would be taken for this reading's feedback.
-        await expect(this.page.getByText(this.text('asrHeardNothing'))).toBeHidden({ timeout: 10000 });
-        await this.micButton().click();
+        // A previous "We didn't hear you" toast (~3.5 s) would be taken for this reading's feedback.
+        await expect(this.heardNothingNotice()).toBeHidden({ timeout: 10000 });
+        if (reading !== 'silent') {
+            // A tap can be lost while the item is still settling (no recording starts, so nothing is
+            // read). Recording has started once "Done reading" appears: tap again until it does.
+            for (let attempt = 0; attempt < 3; attempt++) {
+                await this.micButton().click();
+                if (await this.doneButton().waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false)) break;
+            }
+        } else {
+            await this.micButton().click();
+            // On M4–M9 the app checks the take before scoring it: a silent take (peak level < 0.005) or one
+            // under 1.5 s is not scored. It shows a 3.5 s toast and returns to the mic with the attempt
+            // unused, so no feedback follows. Report that instead of waiting for feedback that never comes.
+            const notice = this.heardNothingNotice();
+            await expect(this.resultCard().or(this.page.getByText(this.text(NO_HEAR))).or(notice).first())
+                .toBeVisible({ timeout: 45000 });
+            if (await notice.isVisible()) {
+                return { percent: null, headline: (await notice.innerText().catch(() => '')).trim(), sub: '', action: '', heardNothing: true };
+            }
+        }
         if (reading !== 'silent') {
             // The recogniser answers after ~0.7 s; then end the recording like a learner would.
-            await this.page.waitForTimeout(1500);
-            await this.doneButton().click({ timeout: 3000 }).catch(() => undefined);
+            // Keep recording a few seconds: a done tap at ~1.5 s can stop the recorder before any audio
+            // is captured, and no reading is scored (the same run passes with a longer recording).
+            await this.page.waitForTimeout(4000);
+            // A done click can be lost (the button re-renders as the recogniser answers): press again
+            // until the result or the "couldn't hear" message appears, rather than waiting the full timeout.
+            const settled = this.resultCard().or(this.page.getByText(this.text(NO_HEAR))).first();
+            for (let attempt = 0; attempt < 3; attempt++) {
+                await this.doneButton().click({ timeout: 3000 }).catch(() => undefined);
+                if (await settled.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)) break;
+            }
         }
         return this.waitForFeedback(reading === 'silent' ? 45000 : 30000);
     }
 
     /** Wait for the feedback after a reading ("CHECKING…" first on showcase steps). */
     async waitForFeedback(timeout = 30000): Promise<ReadingFeedback> {
-        const noHear = this.page.getByText(this.text('masteryNoHear'));
-        // Newer builds: a short "We didn't hear you…" message, then back to the same item (no result, no button).
-        const heardNothing = this.page.getByText(this.text('asrHeardNothing'));
-        await expect(this.resultCard().or(noHear).or(heardNothing).first()).toBeVisible({ timeout });
+        const noHear = this.page.getByText(this.text(NO_HEAR));
+        await expect(this.resultCard().or(noHear).first()).toBeVisible({ timeout });
         // "We couldn't hear that" has no result card: read what is there, without waiting for the rest.
         const read = async (locator: ReturnType<Page['locator']>) =>
             (await locator.count()) ? (await locator.first().innerText({ timeout: 2000 }).catch(() => '')).trim() : '';
-        const nothing = await read(heardNothing);
-        if (nothing) return { percent: null, headline: nothing.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''), sub: '', action: '' };
         const percentText = await read(this.resultPercent());
         const action = (await this.actionButton().innerText({ timeout: 10000 }).catch(() => '')).replace(/➔/g, '').trim();
         const headline = (await read(this.resultHeadline())) || (await read(noHear));
@@ -231,6 +243,34 @@ export class MasteryPage {
             sub: await read(this.resultSub()),
             action,
         };
+    }
+
+    /** The app's "🎙️ We didn't hear you. Tap the mic and say it again." toast (M4–M9, shown 3.5 s). */
+    heardNothingNotice = () => this.page.getByTestId('heard-nothing-notice');
+
+    /**
+     * Plays any demo items (💡 Demo chip, 👉 on the mic) that open a step on some builds (hi M7 P1 on
+     * UAT), so the item after it is a real, counted one. Returns how many demo items were played.
+     */
+    async passDemoItems(): Promise<number> {
+        let played = 0;
+        // The header shows the chip or the counter once the item is in; checking earlier can miss the chip.
+        await expect(this.demoChip().or(this.progressCount()).first()).toBeVisible({ timeout: 10000 }).catch(() => undefined);
+        while (played < 5 && await this.demoChip().isVisible().catch(() => false)) {
+            const text = await this.cardText();
+            await this.readCurrentItem('correct');
+            played++;
+            // Move on until the demo chip is gone or a new item is shown.
+            await expect.poll(async () => {
+                if (!(await this.demoChip().isVisible().catch(() => false))) return true;
+                if ((await this.cardText().catch(() => text)) !== text) return true;
+                const action = this.actionButton();
+                if (await action.isVisible().catch(() => false)) await action.click().catch(() => undefined);
+                return false;
+            }, { message: 'the demo item ends', timeout: 30000, intervals: [1000] }).toBe(true);
+            await this.expectReadingItem();
+        }
+        return played;
     }
 
     /** Click the feedback/transition button, e.g. label('masteryTryAgain') (waits until enabled). */
@@ -329,6 +369,12 @@ export class MasteryPage {
                 if (summaryRe.test(screen)) await shot('step-summary');
                 if (selfPacedRe.test(screen)) await shot('self-paced-text');
             }
+            // Self-paced text: the learner's word question is about this sentence. It is shown (and read
+            // aloud, word by word) in the reading card, so take the card's text whenever it is there.
+            if (!(await this.micButton().isVisible().catch(() => false)) && await this.words().count()) {
+                const card = (await this.readingCard().innerText({ timeout: 500 }).catch(() => '')).replace(/\s+/g, ' ').trim();
+                if (card) this.lastSentence = card;
+            }
 
             const question = screen.match(questionRe);
             if (question) {
@@ -389,8 +435,10 @@ export class MasteryPage {
     /** "Did you see this word in the text?" — YES when `word` was in the sentence just read. */
     /** Returns true when it answered wrong on purpose (`wrong`, and not the hinted demo item). */
     private async answerWordQuestion(word: string, wrong = false): Promise<boolean> {
-        // \p{M} keeps vowel signs (Telugu/Hindi/Kannada matras), which are part of the word.
-        const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{M}\p{N}'\s]/gu, '').trim();
+        // NFC: the same letter can come precomposed or as base + nukta (Assamese য় U+09DF vs য+় U+09AF U+09BC,
+        // Hindi क़); the app treats them as one word, so must we. Apostrophes are dropped too: the
+        // question shows কলে for the text's ক'লে, and the app counts that as the same word. \p{M} keeps vowel signs (Telugu/Hindi/Kannada matras), which are part of the word.
+        const norm = (s: string) => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').trim();
         // lab2/UAT demo item: a 👆 hand (aria-hidden, beside or inside the button) marks the answer to give.
         const hinted = this.yesButton().or(this.noButton()).filter({ hasText: '👆' })
             .or(this.page.locator('xpath=//*[@aria-hidden="true" and contains(., "👆")]/parent::*/button'));

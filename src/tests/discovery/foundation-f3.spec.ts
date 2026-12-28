@@ -40,7 +40,7 @@ test.describe('Foundation F3', () => {
     await context?.close();
   });
 
-  test('TC-021 F3 opening: P1–P5 Letter Launcher and the A1 Apply (launcher + Memory Challenge) @regression', async ({ lang }) => {
+  test('TC-021 F3 opening: P1–P5 Letter Launcher and the A1 Apply (3 launcher levels) @regression', async ({ lang }) => {
     test.setTimeout(40 * 60_000);
     test.info().annotations.push({ type: 'setup', description: 'Fresh guest opened on F3 via stage override (stageOverride.ts).' });
 
@@ -52,10 +52,8 @@ test.describe('Foundation F3', () => {
 
     const steps = await foundation.playNodes(['P1', 'P2', 'P3', 'P4', 'P5', 'A1']);
     test.info().annotations.push({ type: 'nodes played', description: describeSteps(steps) });
-    // UAT build of Dec 2026: F3 A1 is Letter Launcher only (flow config: mechanicId "letter-launcher",
-    // 20 items, 120 s); the Memory Challenge rounds of the earlier build are gone. Sheet still lists them.
-    expect(steps.at(-1)!.stats['launcher answers'], 'A1 plays Letter Launcher').toBeGreaterThan(0);
-    if (!steps.at(-1)!.stats['memory rounds']) test.info().annotations.push({ type: 'not in this build', description: 'A1 has no Memory Challenge rounds' });
+    // Sheet: A1 is 3 Letter-Launcher levels (/100); the Memory Challenge comes at P6 (TC-022).
+    expect(steps.at(-1)!.stats['launcher answers'], 'A1 should include Letter Launcher answers').toBeGreaterThan(0);
     expect(steps.at(-1)!.nextNode).toBe('P6');
   });
 
@@ -63,10 +61,9 @@ test.describe('Foundation F3', () => {
     test.setTimeout(40 * 60_000);
     const steps = await foundation.playNodes(['P6', 'P7', 'P8', 'P9', 'P10', 'A2']);
     test.info().annotations.push({ type: 'nodes played', description: describeSteps(steps) });
-    // UAT build of Dec 2026: F3 A2 is Letter Launcher only (flow config: mechanicId "letter-launcher",
-    // 20 items, 120 s); the Memory Challenge rounds of the earlier build are gone. Sheet still lists them.
-    expect(steps.at(-1)!.stats['launcher answers'], 'A2 plays Letter Launcher').toBeGreaterThan(0);
-    if (!steps.at(-1)!.stats['memory rounds']) test.info().annotations.push({ type: 'not in this build', description: 'A2 has no Memory Challenge rounds' });
+    // This build runs P6–P10 and A2 as Letter Launcher levels (no Memory Challenge rounds in the app); the
+    // testcase sheet's TC-022 still describes Memory Challenge rounds and needs updating by its owner.
+    expect(steps.at(-1)!.stats['launcher answers'], 'A2 should include Letter Launcher answers').toBeGreaterThan(0);
     expect(steps.at(-1)!.nextNode).toBe('COMPLETE');
   });
 });

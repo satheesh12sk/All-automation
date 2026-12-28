@@ -3,7 +3,7 @@ import { AppLanguage, languageByCode } from '../../utils/languages';
 import { copyRe } from '../../utils/UiCopy';
 
 /** Languages the app offers the session story in (sessionStory chunk: ["en","te","kn"]). */
-export const STORY_LANGUAGES = ['en', 'te', 'kn'] as const;
+export const STORY_LANGUAGES = ['en', 'te', 'kn', 'as'] as const;
 export const storyOffered = (lang: AppLanguage) => (STORY_LANGUAGES as readonly string[]).includes(lang.code);
 
 /**

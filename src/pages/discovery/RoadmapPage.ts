@@ -26,7 +26,7 @@ export async function markSessionStoryRead(page: Page): Promise<void> {
  *
  * Session story (UAT build of Dec 2026): until the learner has read a story in this session, the
  * roadmap offers "📖 READ A STORY ➔" instead of START, and both it and the tile go to
- * /story-intro → /story/:id → "START MY ALL SESSION" → /milestone-intro. Only en/te/kn get it.
+ * /story-intro → /story/:id → "START MY ALL SESSION" → /milestone-intro. Only en/te/kn/as get it.
  * The app records the read story in localStorage (all-session.state.storyReadInSession = the
  * learner's sessionId). The START helpers below mark the story read and reload the roadmap, so
  * activity tests skip the ~1 min story; StoryPage and story.spec.ts test the story itself.
@@ -76,7 +76,7 @@ export class RoadmapPage {
         await expect(this.readStoryButton()).toBeHidden({ timeout: 15000 });
     }
 
-    /** Roadmap → milestone intro → /learn for `stage` (e.g. 'F1'). */
+    /** Roadmap → (session story skipped) → milestone intro → /learn for `stage` (e.g. 'F1'). */
     async startStageActivity(stage: string): Promise<void> {
         await this.skipStoryIfDue();
         await this.startActivityButton(stage).click();

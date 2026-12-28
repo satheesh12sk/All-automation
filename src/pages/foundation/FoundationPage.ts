@@ -96,7 +96,8 @@ export class FoundationPage {
     nextButton = () => this.page.locator('[class*="_nav_"] button[class*="_next_"]');
     // The visible card is `_cardFill_` (a hidden sizing copy is also rendered). Its text content is
     // "Speak<word>" with no separator, so match the prefix only.
-    private speakCard = () => this.page.locator('[class*="_cardFill_"]').filter({ hasText: this.leading('letterTrainSpeak') });
+    // Speak cards are labelled "Speak" ("बोलें"); some builds label the same listen-then-speak card "Listen" ("सुनें").
+    private speakCard = () => this.page.locator('[class*="_cardFill_"]').filter({ hasText: this.leading(['letterTrainSpeak', 'barakhadiListen']) });
 
     // ---- Barakhadi (F2 learn steps in Indic languages) ----
     barakhadiWaiting = () => this.page.locator('[class*="_cardWaiting_"]');
@@ -356,11 +357,17 @@ export class FoundationPage {
 
             // ---- Letter Train SPEAK card: set the transcript to the word, speaker → mic → stop. ----
             if (await this.speakCard().isVisible() && !(await this.nextButton().isEnabled())) {
-                const word = (await this.speakCard().innerText()).replace(this.leading('letterTrainSpeak'), '').trim();
+                const word = (await this.speakCard().innerText()).replace(this.leading(['letterTrainSpeak', 'barakhadiListen']), '').trim();
                 await shot('speak-card');
                 await this.page.evaluate((w) => { (window as unknown as { __fakeTranscript: string }).__fakeTranscript = w; }, word);
                 const controls = () => this.page.locator('[class*="_controlsButtons_"] button:not([disabled])');
-                await controls().last().click();                                   // speaker (listen)
+                if (await controls().count() === 0) {
+                    // Listen stage: the speaker is an icon-only button outside the controls until it is played.
+                    await this.page.locator('button:not([disabled])').filter({ has: this.page.locator('svg') })
+                        .filter({ hasText: /^\s*$/ }).last().click();
+                } else {
+                    await controls().last().click();                               // speaker (listen)
+                }
                 await expect.poll(async () => controls().count(), { timeout: 10000 }).toBeGreaterThan(1); // replay + mic appear
                 await controls().last().click();                                   // mic: start
                 await this.page.waitForTimeout(1500);
