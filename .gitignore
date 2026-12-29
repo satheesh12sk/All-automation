@@ -15,3 +15,6 @@ src/testdata/audio/fake-voice.wav
 
 # Guest sessions written by the responsive-setup project
 .auth/
+
+# Mechanics screenshot tour output (npm run tour)
+screenshots/

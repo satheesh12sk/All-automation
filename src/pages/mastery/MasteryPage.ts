@@ -35,6 +35,16 @@ export interface StepOptions {
     /** Fail when the screen has not changed for this long. */
     stallMs?: number;
     maxMs?: number;
+    /** Stop as soon as this is true (nextNode "UNTIL"), e.g. once the screens wanted have been seen. */
+    until?: () => Promise<boolean>;
+    /**
+     * Called with the kind of screen being shown ("read-item", "read-feedback-wrong",
+     * "self-paced-question", "action: TRY AGAIN", "showcase-passed" …) before it is acted on.
+     * Used by the screenshot tour (src/tests/tour).
+     */
+    onScreen?: (kind: string) => Promise<void>;
+    /** Read the first item wrong and answer the first word question wrong, to show those screens. */
+    wrongOnce?: boolean;
 }
 
 /** Words that appear in no text of the language: every word of the item is marked wrong. */
@@ -148,6 +158,22 @@ export class MasteryPage {
         await expect(this.micButton()).toBeVisible();
     }
 
+    /**
+     * The "💡 Demo" chip in the step header (COMMON_DEMO), in place of the "n / 10" counter. Since Dec 2026
+     * a practice step opens with a demo item ("We can see the moon.") the first time a mechanic is played;
+     * it does not count. Showcase steps (S1/S2) have no demo. Matched by class, so no copy (and no
+     * apostrophe in Assamese ডেম') is involved.
+     */
+    demoChip = () => this.page.locator('.all-demo-chip');
+    /** Header counter "n / 10": items done so far (0 / 10 on the first counted item). */
+    progressCount = () => this.page.locator('.all-mechanic-progress__count');
+
+    /** Items completed, from the header counter. */
+    async itemsDone(): Promise<number> {
+        await expect(this.progressCount()).toHaveText(/\d+\s*\/\s*\d+/);
+        return Number((await this.progressCount().innerText()).match(/\d+/)![0]);
+    }
+
     /** The text on the reading card, as shown. */
     async cardText(): Promise<string> {
         return (await this.readingCard().innerText()).replace(/\s+/g, ' ').trim();
@@ -161,6 +187,8 @@ export class MasteryPage {
         const text = await this.cardText();
         const transcript = reading === 'correct' ? text : reading === 'wrong' ? WRONG_TRANSCRIPT[this.lang.code] : SILENT_TRANSCRIPT;
         await this.page.evaluate((t) => { (window as unknown as { __fakeTranscript: string }).__fakeTranscript = t; }, transcript);
+        // A previous "We didn't hear you" toast (~3.5 s) would be taken for this reading's feedback.
+        await expect(this.heardNothingNotice()).toBeHidden({ timeout: 10000 });
         if (reading !== 'silent') {
             // A tap can be lost while the item is still settling (no recording starts, so nothing is
             // read). Recording has started once "Done reading" appears: tap again until it does.
@@ -220,17 +248,14 @@ export class MasteryPage {
     /** The app's "🎙️ We didn't hear you. Tap the mic and say it again." toast (M4–M9, shown 3.5 s). */
     heardNothingNotice = () => this.page.getByTestId('heard-nothing-notice');
 
-    /** The "💡 Demo" chip shown in place of the "n / 10" counter while a demo item is on screen. */
-    // A raw ' in the regex source (Assamese ডেম') breaks Playwright's selector parsing once
-    // .first() is chained, and the swallowed error hid every demo item, so escape it as \u0027.
-    demoChip = () => this.page.getByText(new RegExp(`^\\W*(?:${this.text('masteryDemo').source.replace(/'/g, '\\u0027')})\\s*$`, 'iu')).first();
-
     /**
      * Plays any demo items (💡 Demo chip, 👉 on the mic) that open a step on some builds (hi M7 P1 on
      * UAT), so the item after it is a real, counted one. Returns how many demo items were played.
      */
     async passDemoItems(): Promise<number> {
         let played = 0;
+        // The header shows the chip or the counter once the item is in; checking earlier can miss the chip.
+        await expect(this.demoChip().or(this.progressCount()).first()).toBeVisible({ timeout: 10000 }).catch(() => undefined);
         while (played < 5 && await this.demoChip().isVisible().catch(() => false)) {
             const text = await this.cardText();
             await this.readCurrentItem('correct');
@@ -280,7 +305,10 @@ export class MasteryPage {
         return this.runStep({ node, mechanic }, opts);
     }
 
-    private async runStep(start: { node: string; mechanic: string }, { reading = 'correct', stallMs = 60000, maxMs = 15 * 60000 }: StepOptions): Promise<MasteryStepResult> {
+    private async runStep(start: { node: string; mechanic: string }, { reading = 'correct', stallMs = 60000, maxMs = 15 * 60000, until, onScreen, wrongOnce = false }: StepOptions): Promise<MasteryStepResult> {
+        const shot = async (kind: string) => { if (onScreen) await onScreen(kind); };
+        let readWrongLeft = wrongOnce ? 1 : 0;
+        let questionWrongLeft = wrongOnce ? 1 : 0;
         const t0 = Date.now();
         const result: MasteryStepResult = { node: start.node, mechanic: start.mechanic, nextNode: '', stats: {}, notes: [], durationMs: 0, scores: [] };
         const count = (key: string) => { result.stats[key] = (result.stats[key] ?? 0) + 1; };
@@ -322,16 +350,25 @@ export class MasteryPage {
             if (screen !== lastScreen) { lastScreen = screen; lastChange = Date.now(); }
             else if (Date.now() - lastChange > stallMs) throw new Error(`${start.node}: stuck for ${stallMs / 1000}s on "${screen.slice(0, 200)}"`);
 
+            if (until && await until()) return finish('UNTIL');
+
             const next = await this.steps.upNext();
             if (next) return finish(next.node);
 
             const complete = screen.match(completeRe);
             if (complete) {
+                await shot('milestone-complete');
                 result.milestoneComplete = complete[0].trim();
                 return finish('COMPLETE');
             }
 
             note(screen);
+            if (onScreen) {
+                const verdict = screen.match(verdictRe);
+                if (verdict) await shot(passedRe.test(verdict[0]) ? 'showcase-passed' : 'showcase-not-yet');
+                if (summaryRe.test(screen)) await shot('step-summary');
+                if (selfPacedRe.test(screen)) await shot('self-paced-text');
+            }
             // Self-paced text: the learner's word question is about this sentence. It is shown (and read
             // aloud, word by word) in the reading card, so take the card's text whenever it is there.
             if (!(await this.micButton().isVisible().catch(() => false)) && await this.words().count()) {
@@ -341,19 +378,28 @@ export class MasteryPage {
 
             const question = screen.match(questionRe);
             if (question) {
-                await this.answerWordQuestion(question[1]);
+                await shot('self-paced-question');
+                // The demo item (👆) is always answered as hinted; the wrong answer goes on a real item.
+                if (await this.answerWordQuestion(question[1], questionWrongLeft > 0)) questionWrongLeft--;
                 count('questions');
                 // Feedback: "<sentence> Correct Yes! “word” was in the text. CONTINUE ➔"
                 await expect.poll(async () => this.text('selfPacedQuestion').test(await this.screenText()), { timeout: 10000 }).toBe(false);
-                if (this.text('selfPacedCorrect').test(await this.screenText())) count('questions right');
+                const right = this.text('selfPacedCorrect').test(await this.screenText());
+                if (right) count('questions right');
+                await shot(right ? 'self-paced-feedback-right' : 'self-paced-feedback-wrong');
                 continue;
             }
 
             if (await this.micButton().isVisible().catch(() => false) && await this.micButton().isEnabled().catch(() => false)) {
-                const feedback = await this.readCurrentItem(reading);
+                await shot('read-item');
+                const readWrong = readWrongLeft > 0;
+                const feedback = await this.readCurrentItem(readWrong ? 'wrong' : reading);
+                if (readWrong) readWrongLeft--;
                 count('readings');
                 if (feedback.percent !== null) result.scores.push(feedback.percent);
-                if (this.text('showcaseLostHeart').test(feedback.headline)) count('hearts lost');
+                const lostHeart = this.text('showcaseLostHeart').test(feedback.headline);
+                if (lostHeart) count('hearts lost');
+                await shot(lostHeart ? 'read-feedback-lost-heart' : (readWrong || reading !== 'correct') ? 'read-feedback-wrong' : 'read-feedback-right');
                 continue;
             }
 
@@ -366,6 +412,7 @@ export class MasteryPage {
                 if (startNextRe.test(label)) continue;
                 note(await this.screenText()); // the screen this button belongs to
 
+                await shot(`action: ${label.replace(/[➔\s]+$/u, '').trim()}`);
                 if (this.label('masteryTryAgain').test(label)) count('retries');
                 if (this.label('masteryReadAlong').test(label)) count('read alongs');
                 await action.click({ timeout: 5000 }).catch(() => undefined);
@@ -386,7 +433,8 @@ export class MasteryPage {
     }
 
     /** "Did you see this word in the text?" — YES when `word` was in the sentence just read. */
-    private async answerWordQuestion(word: string): Promise<void> {
+    /** Returns true when it answered wrong on purpose (`wrong`, and not the hinted demo item). */
+    private async answerWordQuestion(word: string, wrong = false): Promise<boolean> {
         // NFC: the same letter can come precomposed or as base + nukta (Assamese য় U+09DF vs য+় U+09AF U+09BC,
         // Hindi क़); the app treats them as one word, so must we. Apostrophes are dropped too: the
         // question shows কলে for the text's ক'লে, and the app counts that as the same word. \p{M} keeps vowel signs (Telugu/Hindi/Kannada matras), which are part of the word.
@@ -396,9 +444,10 @@ export class MasteryPage {
             .or(this.page.locator('xpath=//*[@aria-hidden="true" and contains(., "👆")]/parent::*/button'));
         if (await hinted.count() === 1) {
             await hinted.click();
-            return;
+            return false;
         }
         const seen = norm(this.lastSentence).split(/\s+/).includes(norm(word));
-        await (seen ? this.yesButton() : this.noButton()).click();
+        await (seen !== wrong ? this.yesButton() : this.noButton()).click();
+        return wrong;
     }
 }

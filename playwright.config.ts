@@ -31,6 +31,13 @@ const responsiveProjects: Project[] = [
   { name: 'desktop-chromium', metadata: { profile: 'desktop' }, use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, ...engine.chromium } },
 ].map((p) => ({ ...p, grep: new RegExp(`@${p.metadata.profile}\\b`), testMatch: /responsive\/.*\.spec\.ts$/, dependencies: ['responsive-setup'] }));
 
+/** Mechanics screenshot tour (npm run tour): not a regression test, so it only runs on request. */
+const tourProject: Project = {
+  name: 'tour',
+  testMatch: /tour\/.*\.spec\.ts$/,
+  use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 }, ...engine.chromium },
+};
+
 export default defineConfig({
   testDir: './src/tests',
   timeout: 5 * 60_000,
@@ -55,7 +62,8 @@ export default defineConfig({
   },
   projects: [
     // Functional regression (Discovery, Foundation, Mastery).
-    { name: 'chromium', testIgnore: /responsive\//, use: { ...devices['Desktop Chrome'], ...engine.chromium } },
+    { name: 'chromium', testIgnore: [/responsive\//, /tour\//], use: { ...devices['Desktop Chrome'], ...engine.chromium } },
+    tourProject,
     // Creates the shared guest sessions (.auth/*.json) the responsive projects start from.
     { name: 'responsive-setup', testMatch: /responsive\/.*\.setup\.ts$/, use: { ...devices['Desktop Chrome'], ...engine.chromium } },
     ...responsiveProjects,

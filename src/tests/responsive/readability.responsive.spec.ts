@@ -56,6 +56,7 @@ const SCREENS: Screen[] = [
     open: async (page) => {
       await gotoApp(page, '/roadmap');
       await expect(new RoadmapPage(page, lang).activeTile()).toBeVisible({ timeout: 30000 });
+      await new RoadmapPage(page, lang).skipStoryIfDue(); // session story replaces START until read
     },
     controls: (page) => ({ 'active stage tile': new RoadmapPage(page, lang).activeTile(), 'START F1 ACTIVITY': new RoadmapPage(page, lang).startActivityButton('F1') }),
   },

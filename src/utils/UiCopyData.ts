@@ -92,6 +92,19 @@ export const UI_COPY_DATA = {
   startMilestoneActivity: {
     en: ['Start {milestone} Activity'], hi: ['{milestone} गतिविधि शुरू करें'], te: ['{milestone} కార్యకలాపం ప్రారంభించండి'], kn: ['{milestone} ಚಟುವಟಿಕೆ ಪ್ರಾರಂಭಿಸಿ'], as: ['{milestone} কাৰ্যকলাপ আৰম্ভ কৰক'],
   },
+  // ---- Session story (STORY_*), shown once per session before the ALL activity (UAT, Dec 2026) ----
+  // The app offers it for en/te/kn/as; hi strings exist but are not shown.
+  storyRoadmapCta: { en: ['Read a story'], hi: ['एक कहानी पढ़ो'], te: ['ఒక కథ చదవండి'], kn: ['ಒಂದು ಕಥೆ ಓದಿ'], as: ['এটা সাধু পঢ়া'] },
+  storyIntroTitle: {
+    en: ["Hi there! Let's read a story first."], hi: ['नमस्ते! पहले एक कहानी पढ़ते हैं।'], te: ['హాయ్! ముందు ఒక కథ చదువుదాం.'], kn: ['ನಮಸ್ಕಾರ! ಮೊದಲು ಒಂದು ಕಥೆ ಓದೋಣ.'], as: ['নমস্কাৰ! আহা, প্ৰথমে এটা সাধু পঢ়োঁ।'],
+  },
+  storyIntroCta: { en: ["Read today's story"], hi: ['आज की कहानी पढ़ो'], te: ['ఈ రోజు కథ చదవండి'], kn: ['ಇಂದಿನ ಕಥೆ ಓದಿ'], as: ['আজিৰ সাধুটো পঢ়া'] },
+  storyListen: { en: ['Listen to this page'], hi: ['यह पन्ना सुनो'], te: ['ఈ పేజీ విను'], kn: ['ಈ ಪುಟವನ್ನು ಕೇಳು'], as: ['এই পৃষ্ঠাটো শুনা'] },
+  storyNextPage: { en: ['Next page'], hi: ['अगला पन्ना'], te: ['తదుపరి పేజీ'], kn: ['ಮುಂದಿನ ಪುಟ'], as: ['পিছৰ পৃষ্ঠা'] },
+  storyFinish: { en: ['Finish'], hi: ['पूरा करो'], te: ['పూర్తి చేయండి'], kn: ['ಮುಗಿಸಿ'], as: ['শেষ'] },
+  storyPageOf: { en: ['Page {page} of {total}'], hi: ['पन्ना {page} / {total}'], te: ['పేజీ {page} / {total}'], kn: ['ಪುಟ {page} / {total}'], as: ['পৃষ্ঠা {page} / {total}'] },
+  storyDone: { en: ['Story done'], hi: ['कहानी पूरी'], te: ['కథ పూర్తయింది'], kn: ['ಕಥೆ ಮುಗಿಯಿತು'], as: ['সাধু শেষ'] },
+  storyStartSession: { en: ['Start my ALL session'], hi: ['मेरा ALL सत्र शुरू करो'], te: ['నా ALL సెషన్ ప్రారంభించండి'], kn: ['ನನ್ನ ALL ಅವಧಿ ಪ್ರಾರಂಭಿಸಿ'], as: ['মোৰ ALL ছেশ্যন আৰম্ভ কৰা'] },
   // ---- Foundation F1–F3 games (Letter Train / Hunt / Launcher, Memory Challenge) ----
   // Copied from the app's i18n dictionaries (bundle keys in each comment); trailing "➜" dropped.
   // FOUNDATION_COMPLETE_TITLE
@@ -192,7 +205,8 @@ export const UI_COPY_DATA = {
   // SPR_FINISH
   selfPacedFinish: { en: ['FINISH'], hi: ['पूरा करो'], te: ['ముగించండి'], kn: ['ಮುಗಿಸಿ'], as: ['শেষ কৰক'] },
   // SPR_HINT_WORD / SPR_HINT_GROUP
-  selfPacedHint: { en: ['Tap to see each word · read it, then tap again', 'Tap to see each group of words · read it, then tap again'], hi: ['हर शब्द देखने के लिए टैप करो · उसे पढ़ो, फिर दोबारा टैप करो', 'शब्दों का हर समूह देखने के लिए टैप करो · उसे पढ़ो, फिर दोबारा टैप करो'], te: ['ప్రతి పదాన్ని చూడటానికి ట్యాప్ చేయండి · దాన్ని చదివి, మళ్లీ ట్యాప్ చేయండి', 'ప్రతి పదాల సమూహాన్ని చూడటానికి ట్యాప్ చేయండి · దాన్ని చదివి, మళ్లీ ట్యాప్ చేయండి'], kn: ['ಪ್ರತಿ ಪದವನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ · ಅದನ್ನು ಓದಿ, ನಂತರ ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ', 'ಪ್ರತಿ ಪದ ಗುಂಪನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ · ಅದನ್ನು ಓದಿ, ನಂತರ ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ'], as: ['প্ৰতিটো শব্দ চাবলৈ টিপক · ইয়াক পঢ়ক, তাৰ পিছত আকৌ টিপক', 'প্ৰতিটো শব্দৰ গোট চাবলৈ টিপক · ইয়াক পঢ়ক, তাৰ পিছত আকৌ টিপক'] },
+  // SPR_HINT_* — the 3rd entry is the UAT (Dec 2026) audio-led version: "Listen and follow each word · tap to pause".
+  selfPacedHint: { en: ['Tap to see each word · read it, then tap again', 'Tap to see each group of words · read it, then tap again', 'Listen and follow each word · tap to pause'], hi: ['हर शब्द देखने के लिए टैप करो · उसे पढ़ो, फिर दोबारा टैप करो', 'शब्दों का हर समूह देखने के लिए टैप करो · उसे पढ़ो, फिर दोबारा टैप करो', 'सुनो और हर शब्द के साथ चलो · रोकने के लिए टैप करो'], te: ['ప్రతి పదాన్ని చూడటానికి ట్యాప్ చేయండి · దాన్ని చదివి, మళ్లీ ట్యాప్ చేయండి', 'ప్రతి పదాల సమూహాన్ని చూడటానికి ట్యాప్ చేయండి · దాన్ని చదివి, మళ్లీ ట్యాప్ చేయండి', 'విని ప్రతి పదాన్ని అనుసరించండి · ఆపడానికి ట్యాప్ చేయండి'], kn: ['ಪ್ರತಿ ಪದವನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ · ಅದನ್ನು ಓದಿ, ನಂತರ ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ', 'ಪ್ರತಿ ಪದ ಗುಂಪನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ · ಅದನ್ನು ಓದಿ, ನಂತರ ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ', 'ಕೇಳಿ ಮತ್ತು ಪ್ರತಿ ಪದವನ್ನು ಅನುಸರಿಸಿ · ನಿಲ್ಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ'], as: ['প্ৰতিটো শব্দ চাবলৈ টিপক · ইয়াক পঢ়ক, তাৰ পিছত আকৌ টিপক', 'প্ৰতিটো শব্দৰ গোট চাবলৈ টিপক · ইয়াক পঢ়ক, তাৰ পিছত আকৌ টিপক', 'শুনা আৰু প্ৰতিটো শব্দ অনুসৰণ কৰা · ৰখাবলৈ টিপা'] },
   // SPR_QUESTION
   selfPacedQuestion: { en: ['Did you see this word in the text?'], hi: ['क्या तुमने यह शब्द पाठ में देखा?'], te: ['ఈ పదాన్ని పాఠంలో చూశారా?'], kn: ['ಈ ಪದವನ್ನು ಪಠ್ಯದಲ್ಲಿ ನೋಡಿದ್ದೀರಾ?'], as: ['আপুনি এই শব্দটো পাঠত দেখিছিলনে?'] },
   // SPR_YES
@@ -218,20 +232,14 @@ export const UI_COPY_DATA = {
   // RESULT_LOAD_FAILED (the app's message when a result cannot be fetched)
   resultLoadFailed: { en: ["We couldn't get your result. Please try again."], hi: ['आपका परिणाम नहीं मिल सका। कृपया फिर से प्रयास करें।'], te: ['మీ ఫలితం పొందలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.'], kn: ['ನಿಮ್ಮ ಫಲಿತಾಂಶ ಪಡೆಯಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.'], as: ['আমি আপোনাৰ ফলাফল আনিব নোৱাৰিলোঁ। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'] },
   // ALL_MILESTONES_COMPLETE_TITLE (course-complete screen after M9, when the app renders it)
+  // ALL_MILESTONES_COMPLETE_TITLE: axl-test wording first, then the UAT build's ("… completed all levels!").
   allMilestonesComplete: {
-    en: ['You finished every milestone!'], hi: ['तुमने सभी माइलस्टोन पूरे कर लिए!'], te: ['మీరు అన్ని మైలురాళ్ళు పూర్తి చేశారు!'], kn: ['ನೀವು ಎಲ್ಲಾ ಮೈಲಿಗಲ್ಲುಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದ್ದೀರಿ!'], as: ['অভিনন্দন, তুমি সকলো স্তৰ সম্পূৰ্ণ কৰিলা!'],
+    en: ['You finished every milestone!', 'Congratulations, you have completed all levels!'],
+    hi: ['तुमने सभी माइलस्टोन पूरे कर लिए!', 'बधाई हो, तुमने सभी लेवल पूरे कर लिए!'],
+    te: ['మీరు అన్ని మైలురాళ్ళు పూర్తి చేశారు!', 'అభినందనలు, మీరు అన్ని స్థాయిలు పూర్తి చేశారు!'],
+    kn: ['ನೀವು ಎಲ್ಲಾ ಮೈಲಿಗಲ್ಲುಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದ್ದೀರಿ!', 'ಅಭಿನಂದನೆಗಳು, ನೀವು ಎಲ್ಲಾ ಹಂತಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದ್ದೀರಿ!'],
+    as: ['অভিনন্দন, তুমি সকলো স্তৰ সম্পূৰ্ণ কৰিলা!'],
   },
   // HURRAY
   hurray: { en: ['Hurray!!!'], hi: ['शाबाश!!!'], te: ['అభినందనలు!!!'], kn: ['ಅಭಿನಂದನೆಗಳು!!!'], as: ['বঢ়িয়া!!!'] },
-  // ---- Story before the session (STORY_*; en/te/kn/as only — see sessionStory in the bundle) ----
-  // STORY_ROADMAP_CTA
-  storyRoadmapCta: { en: ['Read a story'], hi: ['एक कहानी पढ़ो'], te: ['ఒక కథ చదవండి'], kn: ['ಒಂದು ಕಥೆ ಓದಿ'], as: ['এটা সাধু পঢ়া'] },
-  // STORY_INTRO_CTA
-  storyIntroCta: { en: ["Read today's story"], hi: ['आज की कहानी पढ़ो'], te: ['ఈ రోజు కథ చదవండి'], kn: ['ಇಂದಿನ ಕಥೆ ಓದಿ'], as: ['আজিৰ সাধুটো পঢ়া'] },
-  // STORY_NEXT
-  storyNext: { en: ['Next page'], hi: ['अगला पन्ना'], te: ['తదుపరి పేజీ'], kn: ['ಮುಂದಿನ ಪುಟ'], as: ['পিছৰ পৃষ্ঠা'] },
-  // STORY_FINISH
-  storyFinish: { en: ['Finish'], hi: ['पूरा करो'], te: ['పూర్తి చేయండి'], kn: ['ಮುಗಿಸಿ'], as: ['শেষ'] },
-  // STORY_THANKS_CTA
-  storyThanksCta: { en: ['Start my ALL session'], hi: ['मेरा ALL सत्र शुरू करो'], te: ['నా ALL సెషన్ ప్రారంభించండి'], kn: ['ನನ್ನ ALL ಅವಧಿ ಪ್ರಾರಂಭಿಸಿ'], as: ['মোৰ ALL ছেশ্যন আৰম্ভ কৰা'] },
 } satisfies Record<string, Partial<Record<LangCode, string[]>> & { englishOnly?: boolean }>;

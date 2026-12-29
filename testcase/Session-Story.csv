@@ -1,0 +1,23 @@
+TC_ID,Module,Priority,Test Scenario,Precondition,Steps,Expected Result,Status,Can be Automated,Test Case Type,Automation File
+REG-099,Session Story,High,Verify that the roadmap offers READ A STORY instead of START before the first activity of a session and that it opens the story intro,"Learner (English, Telugu or Kannada) is logged in and on M4; no story read in this session","1. Open the roadmap
+2. Check the button below the milestone list
+3. Tap 📖 READ A STORY ➔","1. M4 is the active tile
+2. The button reads 📖 READ A STORY ➔; no START M4 ACTIVITY button
+3. Story intro opens: STORY TIME, 'Hi there! Let's read a story first.', steps 1 Story → 2 ALL session, READ TODAY'S STORY →",Not run,Yes,Functional,src/tests/discovery/story.spec.ts
+REG-100,Session Story,Medium,Verify that leaving the story before the end keeps it due and that the active milestone tile also opens the story,Same learner as REG-099; story not read yet,"1. Open the roadmap and wait for READ A STORY
+2. Tap the active M4 tile
+3. Tap READ TODAY'S STORY →
+4. Tap ‹ (Back to roadmap) on the first story page","2. Story intro opens
+3. The story reader opens on page 1
+4. Back on the roadmap; READ A STORY is still offered and START M4 ACTIVITY is not",Not run,Yes,Functional,src/tests/discovery/story.spec.ts
+REG-101,Session Story,High,Verify that the learner can read the story page by page and then start the ALL session,Same learner; story not read yet,"1. From the roadmap tap READ A STORY, then READ TODAY'S STORY →
+2. Listen to each page; tap the Next page arrow when it appears (Finish on the last page)
+3. On STORY DONE tap START MY ALL SESSION →","1. Reader opens on page 1 of N with the words highlighted as the audio plays
+2. The Next page arrow appears only after the page audio ends; every page is shown in order
+3. STORY DONE / 'Thank you for reading the story with me!' is shown; START MY ALL SESSION opens the M4 milestone intro with START M4 ACTIVITY",Not run,Yes,Functional,src/tests/discovery/story.spec.ts
+REG-102,Session Story,High,Verify that after the story the roadmap offers START and the story is not shown again in the same session,Learner has read the story (REG-101),"1. Open the roadmap
+2. Tap the active M4 tile
+3. Reload the app and open the roadmap again","1. START M4 ACTIVITY ➔ is shown; no READ A STORY
+2. Goes straight to the milestone intro
+3. Still START M4 ACTIVITY; the story is not offered again",Not run,Yes,Functional,src/tests/discovery/story.spec.ts
+REG-103,Session Story,Medium,Verify that Hindi learners get no session story,Learner with app language Hindi on M4; no story read in this session,"1. Open the roadmap","1. START M4 ACTIVITY (Hindi) is shown directly; no READ A STORY button (the app offers stories in English, Telugu and Kannada only)",Not run,Yes,Functional,src/tests/discovery/story.spec.ts
