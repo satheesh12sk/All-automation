@@ -102,7 +102,7 @@ Set in `.env`, or on the command line in front of the command.
 
 | Variable | Values | Default | Meaning |
 |---|---|---|---|
-| `ENV` (or `TEST_ENV`) | `axl-test`, `UAT`, `LAB`, `LAB2` | `axl-test` | Which server to test (`config/environments.ts`, case-insensitive) |
+| `ENV` (or `TEST_ENV`) | `axl-test`, `UAT`, `LAB1`, `LAB2` | `axl-test` | Which server to test (`config/environments.ts`, case-insensitive) |
 | `BASE_URL` | any URL | — | Overrides `ENV` |
 | `TEST_LANG` (or `APP_LANG`) | `en`, `hi`, `te`, `kn`, `as` | `en` | App language for the run |
 | `WEBKIT_FALLBACK` | `chromium` | — | Run the "laptop-webkit" profile in Chromium when WebKit libraries are missing |
@@ -112,14 +112,14 @@ Set in `.env`, or on the command line in front of the command.
 |---|---|
 | AXL-TEST (default) | https://axl-test.the-axl.ai |
 | UAT | https://uat-test.the-axl.ai |
+| LAB1 | https://lab.the-axl.ai — still opens the old ALL app, so the tests cannot run there yet |
 | LAB2 | https://lab2.the-axl.ai |
-| LAB | placeholder — set the real URL in `config/environments.ts` (or use `BASE_URL`) |
 
 ```bash
 ENV=UAT npm run regression            # another environment
 npm run e2e:uat                       # same, via the wrapper script
 TEST_LANG=hi npm run e2e              # Hindi
-npm run e2e -- --env LAB --lang te    # wrapper: any env + language
+npm run e2e -- --env LAB2 --lang te    # wrapper: any env + language
 ```
 
 Mastery tests check English reading content and skip themselves for other languages.

@@ -28,7 +28,7 @@ on:
         description: Environment
         type: choice
         default: axl-test
-        options: [axl-test, UAT, LAB2]
+        options: [axl-test, UAT, LAB2]   # LAB1 still has the old ALL app (config/environments.ts)
 
 permissions:
   contents: read

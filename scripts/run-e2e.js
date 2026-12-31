@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Wrapper around `playwright test`.
- *   node scripts/run-e2e.js [--env UAT|LAB|LAB2] [--lang en|hi|te|kn|as] [--regression] [-- extra playwright args]
+ *   node scripts/run-e2e.js [--env UAT|LAB1|LAB2] [--lang en|hi|te|kn|as] [--regression] [-- extra playwright args]
  */
 require('dotenv/config'); // same .env the Playwright config reads, so the line printed below is right
 const { spawn } = require('node:child_process');

@@ -11,7 +11,7 @@
     "regression": "node scripts/run-e2e.js --regression",
     "e2e": "node scripts/run-e2e.js",
     "e2e:uat": "node scripts/run-e2e.js --env UAT",
-    "e2e:lab": "node scripts/run-e2e.js --env LAB",
+    "e2e:lab1": "node scripts/run-e2e.js --env LAB1",
     "e2e:lab2": "node scripts/run-e2e.js --env LAB2",
     "e2e:hindi": "node scripts/run-e2e.js --lang hi",
     "e2e:full": "node scripts/run-full-e2e-parallel.js",
