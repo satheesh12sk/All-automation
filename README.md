@@ -248,6 +248,8 @@ Generated folders you can delete at any time: `tta-report/`, `playwright-report/
 
 The suite is split into parts that run side by side, at most 6 at a time, and the results are combined into one report per language. The parts are listed in `scripts/ci-matrix.js`; a new spec file in `src/tests/discovery` must be added to a part there, otherwise the workflow stops with an error. A failed test is retried once. Only one run goes at a time; a second one waits.
 
+When the run ends, the results are emailed with the reports attached (without videos and traces). This needs these repository secrets (GitHub → **Settings** → **Secrets and variables** → **Actions**): `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_TO` (comma-separated), and optionally `SMTP_PORT` (default 587) and `MAIL_FROM`. Without them the run still works and only shows a warning.
+
 **Smoke Tests** (`.github/workflows/smoke-tests.yml`) runs the `@smoke` test daily at 03:00 UTC and can also be started by hand.
 
 ## 10. Troubleshooting

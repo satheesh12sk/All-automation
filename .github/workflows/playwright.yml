@@ -124,3 +124,38 @@ jobs:
           path: tta-report/
           if-no-files-found: error
           retention-days: 30
+
+  email:
+    name: Email the results
+    needs: [plan, test, report]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          path: reports
+      # download-artifact skips the per-artifact folder when there is only one; put it back.
+      - name: One folder per language
+        env:
+          SUITE: ${{ inputs.suite }}
+          APP_LANGUAGE: ${{ inputs.lang }}
+        run: |
+          mkdir -p reports
+          if [ "$APP_LANGUAGE" != all ] && [ ! -d "reports/report-$SUITE-$APP_LANGUAGE" ]; then
+            mv reports one && mkdir reports && mv one "reports/report-$SUITE-$APP_LANGUAGE"
+          fi
+      - run: python3 scripts/email-report.py reports
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          SUITE: ${{ inputs.suite }}
+          APP_LANGUAGE: ${{ inputs.lang }}
+          TEST_RESULT: ${{ needs.test.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
