@@ -102,23 +102,24 @@ Set in `.env`, or on the command line in front of the command.
 
 | Variable | Values | Default | Meaning |
 |---|---|---|---|
-| `ENV` (or `TEST_ENV`) | `axl-test`, `UAT`, `LAB`, `LAB2` | `axl-test` | Which server to test (`config/environments.ts`, case-insensitive) |
+| `ENV` (or `TEST_ENV`) | `axl-test`, `UAT`, `LAB1`, `LAB2` | `axl-test` | Which server to test (`config/environments.ts`, case-insensitive) |
 | `BASE_URL` | any URL | — | Overrides `ENV` |
-| `TEST_LANG` (or `APP_LANG`) | `en`, `hi`, `te`, `kn` | `en` | App language for the run |
+| `TEST_LANG` (or `APP_LANG`) | `en`, `hi`, `te`, `kn`, `as` | `en` | App language for the run |
 | `WEBKIT_FALLBACK` | `chromium` | — | Run the "laptop-webkit" profile in Chromium when WebKit libraries are missing |
 | `CI` | any | — | Set by CI: 1 retry and 1 worker |
 
 | Environment | URL |
 |---|---|
 | AXL-TEST (default) | https://axl-test.the-axl.ai |
-| UAT | https://all-uat.theall.ai |
-| LAB / LAB2 | placeholders — set the real URLs in `config/environments.ts` (or use `BASE_URL`) |
+| UAT | https://uat-test.the-axl.ai |
+| LAB1 | https://lab.the-axl.ai — still opens the old ALL app, so the tests cannot run there yet |
+| LAB2 | https://lab2.the-axl.ai |
 
 ```bash
 ENV=UAT npm run regression            # another environment
 npm run e2e:uat                       # same, via the wrapper script
 TEST_LANG=hi npm run e2e              # Hindi
-npm run e2e -- --env LAB --lang te    # wrapper: any env + language
+npm run e2e -- --env LAB2 --lang te    # wrapper: any env + language
 ```
 
 Mastery tests check English reading content and skip themselves for other languages.
@@ -240,12 +241,12 @@ Generated folders you can delete at any time: `tta-report/`, `playwright-report/
 
 1. GitHub → **Actions** → **Playwright Tests** → **Run workflow** (branch `develop`).
 2. Choose:
-   - **suite** — `discovery` (~10 min), `foundation` (~40 min), `mastery` (~70 min), `responsive` (~20 min), `functional` (all three functional suites, ~2.5 h) or `all` (functional + responsive, ~3 h)
-   - **lang** — `en` (default) or `hi` (Hindi is not yet verified on axl-test)
-   - **env** — `axl-test` (default), `UAT`, `LAB`, `LAB2`
-3. When it finishes, download the **reports-&lt;suite&gt;-&lt;lang&gt;** artifact from the run page and open `tta-report/<timestamp>/index.html`.
+   - **suite** — `functional` (default: discovery, foundation, mastery and story), one of those four, `responsive`, or `all` (functional + responsive)
+   - **lang** — `en` (default), `hi`, `te`, `kn`, `as`, or `all` (every language)
+   - **env** — `axl-test` (default), `UAT`, `LAB2`
+3. When it finishes, download the **report-&lt;suite&gt;-&lt;lang&gt;** artifact from the run page and open `<timestamp>/index.html`. There is one report per language.
 
-The job has a 4-hour limit, retries a failed test once, and installs Firefox/WebKit only for `responsive` and `all`.
+The suite is split into parts that run side by side, at most 6 at a time, and the results are combined into one report per language. The parts are listed in `scripts/ci-matrix.js`; a new spec file in `src/tests/discovery` must be added to a part there, otherwise the workflow stops with an error. A failed test is retried once. Only one run goes at a time; a second one waits.
 
 **Smoke Tests** (`.github/workflows/smoke-tests.yml`) runs the `@smoke` test daily at 03:00 UTC and can also be started by hand.
 
