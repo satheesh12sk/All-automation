@@ -1,70 +1,126 @@
 name: Playwright Tests
 
 # Manual only: Actions → "Playwright Tests" → "Run workflow", pick the suite, language and environment.
-# The full suite takes 2–3 h and creates guest learners on the target server, so it never runs on push.
+# The full suite creates guest learners on the target server, so it never runs on push.
+# The suite is split into parts that run side by side (scripts/ci-matrix.js); the "report" jobs
+# then combine the parts into one report per language.
 on:
   workflow_dispatch:
     inputs:
       suite:
         description: Which tests to run
         type: choice
-        default: mastery
+        default: functional
         options:
-          - discovery    # TC-001..TC-013               ~10 min
-          - foundation   # F1–F3, TC-013..TC-022        ~40 min
-          - mastery      # M4–M9, REG-054..REG-080      ~70 min
-          - responsive   # UI-01..UI-17, 7 devices      ~20 min
-          - functional   # discovery + foundation + mastery (npm test)  ~2.5 h
-          - all          # functional + responsive (npm run test:all)   ~3 h
+          - functional   # discovery + foundation + mastery + story
+          - discovery    # TC-001..TC-013
+          - foundation   # F1–F3, TC-013..TC-022
+          - mastery      # M4–M9
+          - story        # session story, REG-099..REG-103
+          - responsive   # UI-01..UI-17, 7 devices
+          - all          # functional + responsive
       lang:
-        description: App language
+        description: App language (all = every language, one report each)
         type: choice
         default: en
-        options: [en, hi]
+        options: [en, hi, te, kn, as, all]
       env:
-        description: Environment (axl-test, UAT, LAB, LAB2)
-        type: string
+        description: Environment
+        type: choice
         default: axl-test
+        options: [axl-test, UAT, LAB2]
+
+permissions:
+  contents: read
+
+# One run at a time, so two runs never load the test server together.
+concurrency:
+  group: playwright-tests
+
+env:
+  ENV: ${{ inputs.env }}
+  TZ: Asia/Kolkata   # report times in IST
 
 jobs:
-  test:
-    name: ${{ inputs.suite }} (${{ inputs.lang }}, ${{ inputs.env }})
-    timeout-minutes: 240
+  plan:
+    name: Plan and code checks
     runs-on: ubuntu-latest
-    env:
-      ENV: ${{ inputs.env }}
-      TEST_LANG: ${{ inputs.lang }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    timeout-minutes: 10
+    outputs:
+      tests: ${{ steps.matrix.outputs.tests }}
+      reports: ${{ steps.matrix.outputs.reports }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm ci
-      - name: Install browsers
-        run: |
-          if [ "${{ inputs.suite }}" = "responsive" ] || [ "${{ inputs.suite }}" = "all" ]; then
-            npx playwright install --with-deps chromium firefox webkit
-          else
-            npx playwright install --with-deps chromium
-          fi
       - run: npm run typecheck
-      - name: Run ${{ inputs.suite }}
-        run: |
-          case "${{ inputs.suite }}" in
-            discovery)  npx playwright test --project=chromium src/tests/discovery/discovery.spec.ts ;;
-            foundation) npm run foundation ;;
-            mastery)    npm run mastery ;;
-            responsive) npm run responsive ;;
-            functional) npm test -- --workers=2 ;;
-            all)        npm run test:all ;;
-          esac
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: npm run lang:check -- --strict
+      - id: matrix
+        env:
+          SUITE: ${{ inputs.suite }}
+          APP_LANGUAGE: ${{ inputs.lang }}
+        run: npx tsx scripts/ci-matrix.js "$SUITE" "$APP_LANGUAGE" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: ${{ matrix.lang }} · ${{ matrix.part }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 6   # at most 6 learners on the test server at once
+      matrix: ${{ fromJSON(needs.plan.outputs.tests) }}
+    env:
+      TEST_LANG: ${{ matrix.lang }}
+      PLAYWRIGHT_BLOB_OUTPUT_FILE: blob-report/${{ matrix.part }}.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: reports-${{ inputs.suite }}-${{ inputs.lang }}
-          path: |
-            playwright-report/
-            tta-report/
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browsers }}
+      - run: npx playwright test ${{ matrix.args }} --workers=1 --reporter=list,blob
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: part-${{ matrix.lang }}-${{ matrix.part }}
+          path: blob-report/
+          if-no-files-found: error
+          retention-days: 3
+
+  report:
+    name: Report (${{ matrix.lang }})
+    needs: [plan, test]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: ${{ fromJSON(needs.plan.outputs.reports) }}
+    env:
+      TEST_LANG: ${{ matrix.lang }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-${{ matrix.lang }}-*
+          path: blob-report
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter=./src/utils/CustomTTAReporter.ts blob-report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ inputs.suite }}-${{ matrix.lang }}
+          path: tta-report/
+          if-no-files-found: error
           retention-days: 30
