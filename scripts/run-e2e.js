@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Wrapper around `playwright test`.
- *   node scripts/run-e2e.js [--env UAT|LAB|LAB2] [--lang en|hi|te] [--regression] [-- extra playwright args]
+ *   node scripts/run-e2e.js [--env UAT|LAB|LAB2] [--lang en|hi|te|kn|as] [--regression] [-- extra playwright args]
  */
+require('dotenv/config'); // same .env the Playwright config reads, so the line printed below is right
 const { spawn } = require('node:child_process');
 
 const argv = process.argv.slice(2);
@@ -22,7 +23,7 @@ for (let i = 0; i < argv.length; i++) {
 // Functional suites live in the 'chromium' project; responsive checks have their own script.
 if (!pwArgs.some((a) => a.startsWith('--project'))) pwArgs.push('--project=chromium');
 
-console.log(`[run-e2e] ENV=${env.ENV || env.TEST_ENV || 'UAT'} LANG=${env.TEST_LANG || env.APP_LANG || 'en'} args=${pwArgs.join(' ')}`);
+console.log(`[run-e2e] ENV=${env.BASE_URL || env.ENV || env.TEST_ENV || 'axl-test'} LANG=${env.TEST_LANG || env.APP_LANG || 'en'} args=${pwArgs.join(' ')}`);
 
 const child = spawn('npx', ['playwright', 'test', ...pwArgs], { env, stdio: 'inherit', shell: process.platform === 'win32' });
 child.on('exit', (code) => process.exit(code ?? 1));

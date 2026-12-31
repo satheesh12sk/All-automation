@@ -111,8 +111,9 @@ Set in `.env`, or on the command line in front of the command.
 | Environment | URL |
 |---|---|
 | AXL-TEST (default) | https://axl-test.the-axl.ai |
-| UAT | https://all-uat.theall.ai |
-| LAB / LAB2 | placeholders — set the real URLs in `config/environments.ts` (or use `BASE_URL`) |
+| UAT | https://uat-test.the-axl.ai |
+| LAB2 | https://lab2.the-axl.ai |
+| LAB | placeholder — set the real URL in `config/environments.ts` (or use `BASE_URL`) |
 
 ```bash
 ENV=UAT npm run regression            # another environment
